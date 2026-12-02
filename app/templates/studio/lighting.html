@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Lighting Simulation Studio — {{ project.project_name }}{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+      <span class="eyebrow-pill mb-2">Lighting Simulation Studio</span>
+      <h2 class="fw-bold mb-1">Compare Under Four Lighting Conditions</h2>
+      <p class="small text-muted mb-0">
+        Visual approximation showing how your selected paint shade behaves under Natural Daylight, Warm Evening Light, Cool White Light, and Soft Ambient Light.
+      </p>
+    </div>
+    <div class="d-flex gap-2 align-items-center">
+      <select id="lightingColorSelect" class="form-select rounded-pill" style="min-width:220px;">
+        {% for c in colors %}
+          <option value="{{ c.hex_code }}" {% if project.active_color_hex == c.hex_code %}selected{% endif %}>{{ c.name }} ({{ c.hex_code }})</option>
+        {% endfor %}
+      </select>
+      <a href="{{ url_for('visualizer.color_studio', project_id=project.id) }}" class="btn btn-luxury-outline">Back to Studio</a>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    {% for lid, title, subtitle in [
+      ('Natural Daylight', 'Natural Daylight (5000K)', 'Balanced midday outdoor sunlight revealing true pigments.'),
+      ('Warm Evening Light', 'Warm Evening Light (2700K)', 'Cozy amber tungsten glow enhancing warm neutrals and terracotta.'),
+      ('Cool White Light', 'Cool White Light (6000K)', 'Crisp architectural LED illumination highlighting cool undertones.'),
+      ('Soft Ambient Light', 'Soft Ambient Light', 'Diffused low-contrast twilight atmosphere for serene evening rooms.')
+    ] %}
+    <div class="col-md-6">
+      <div class="luxury-card overflow-hidden">
+        <canvas class="w-100 lighting-grid-canvas" data-lighting-mode="{{ lid }}" style="display:block;max-height:340px;object-fit:contain;background:#222;"></canvas>
+        <div class="p-3 d-flex justify-content-between align-items-center">
+          <div>
+            <h6 class="fw-bold mb-0">{{ title }}</h6>
+            <div class="small text-muted">{{ subtitle }}</div>
+          </div>
+          <a href="{{ url_for('visualizer.color_studio', project_id=project.id, lighting=lid) }}" class="btn btn-sm btn-luxury-primary">Open in Studio</a>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/paint_engine.js') }}"></script>
+<script>
+  (function () {
+    const originalUrl = "{{ url_for('projects.serve_private_media', kind='original', project_id=project.id, filename=project.original_image) }}";
+    const maskUrl = {{ ('"' + url_for('projects.serve_private_media', kind='mask', project_id=project.id, filename=project.mask_image) + '"') | safe if project.mask_image else 'null' }};
+    const selectEl = document.getElementById("lightingColorSelect");
+    const canvases = document.querySelectorAll(".lighting-grid-canvas");
+
+    const orig = new Image();
+    orig.crossOrigin = "anonymous";
+    let maskImg = null;
+
+    function renderAll() {
+      if (!orig.complete || !orig.naturalWidth) return;
+      canvases.forEach((canvas) => {
+        window.WallPaintEngine.renderToCanvas(canvas, {
+          origImg: orig,
+          maskImg,
+          colorHex: selectEl.value,
+          lighting: canvas.dataset.lightingMode,
+          opacity: 0.88,
+        });
+      });
+    }
+
+    orig.onload = () => {
+      if (maskUrl) {
+        const m = new Image();
+        m.crossOrigin = "anonymous";
+        m.onload = () => { maskImg = m; renderAll(); };
+        m.src = maskUrl;
+      } else {
+        renderAll();
+      }
+    };
+    orig.src = originalUrl;
+    selectEl.addEventListener("change", renderAll);
+  })();
+</script>
+{% endblock %}

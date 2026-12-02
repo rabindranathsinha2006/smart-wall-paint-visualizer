@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Create Account — Smart Wall Paint Visualizer{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-md-7 col-lg-5">
+      <div class="luxury-card p-4 p-md-5">
+        <div class="text-center mb-4">
+          <span class="eyebrow-pill mb-2">Get Started</span>
+          <h2 class="fw-bold">Create Your Design Studio</h2>
+          <p class="small text-muted">Upload room photographs, test colours, and save unlimited design concepts.</p>
+        </div>
+        <form method="post" novalidate>
+          {{ form.hidden_tag() }}
+          <div class="mb-3">
+            {{ form.full_name.label(class="form-label small fw-semibold") }}
+            {{ form.full_name(class="form-control rounded-3", placeholder="e.g. Elena Vance") }}
+            {% for err in form.full_name.errors %}
+              <div class="text-danger small mt-1">{{ err }}</div>
+            {% endfor %}
+          </div>
+          <div class="mb-3">
+            {{ form.email.label(class="form-label small fw-semibold") }}
+            {{ form.email(class="form-control rounded-3", placeholder="you@example.com") }}
+            {% for err in form.email.errors %}
+              <div class="text-danger small mt-1">{{ err }}</div>
+            {% endfor %}
+          </div>
+          <div class="mb-3">
+            {{ form.password.label(class="form-label small fw-semibold") }}
+            {{ form.password(class="form-control rounded-3", placeholder="Minimum 8 characters") }}
+            {% for err in form.password.errors %}
+              <div class="text-danger small mt-1">{{ err }}</div>
+            {% endfor %}
+          </div>
+          <div class="mb-4">
+            {{ form.confirm_password.label(class="form-label small fw-semibold") }}
+            {{ form.confirm_password(class="form-control rounded-3", placeholder="Re-enter your password") }}
+            {% for err in form.confirm_password.errors %}
+              <div class="text-danger small mt-1">{{ err }}</div>
+            {% endfor %}
+          </div>
+          <div class="d-grid">
+            {{ form.submit(class="btn btn-luxury-primary btn-lg") }}
+          </div>
+        </form>
+        <div class="text-center mt-4 small text-muted">
+          Already have an account?
+          <a href="{{ url_for('auth.login') }}" class="fw-semibold text-decoration-underline">Sign in</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

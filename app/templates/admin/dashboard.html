@@ -1,0 +1,138 @@
+{% extends "admin/_layout.html" %}
+{% block title %}Admin Dashboard — Smart Wall Paint Visualizer{% endblock %}
+
+{% block admin_content %}
+<div class="mb-4">
+  <span class="eyebrow-pill mb-2">Platform Administration</span>
+  <h2 class="fw-bold mb-1">Admin Analytics &amp; Operations</h2>
+  <p class="text-muted small mb-0">Live metrics and trends aggregated directly from SQLite database records.</p>
+</div>
+
+<!-- 6 Statistics Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="stat-card text-center">
+      <div class="fs-4 fw-bold">{{ stats.total_users }}</div>
+      <div class="small text-muted">Total Users</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="stat-card text-center">
+      <div class="fs-4 fw-bold">{{ stats.total_projects }}</div>
+      <div class="small text-muted">Total Projects</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="stat-card text-center">
+      <div class="fs-4 fw-bold">{{ stats.uploaded_images }}</div>
+      <div class="small text-muted">Room Images</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="stat-card text-center">
+      <div class="fs-4 fw-bold">{{ stats.saved_designs }}</div>
+      <div class="small text-muted">Saved Designs</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="stat-card text-center">
+      <div class="fs-4 fw-bold">{{ stats.available_colors }}</div>
+      <div class="small text-muted">Paint Colours</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="stat-card text-center">
+      <div class="fs-4 fw-bold">{{ stats.available_patterns }}</div>
+      <div class="small text-muted">Wallpaper Patterns</div>
+    </div>
+  </div>
+</div>
+
+<!-- Chart.js Real DB Analytics -->
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="luxury-card p-4 h-100">
+      <h6 class="fw-bold mb-3">User Registrations</h6>
+      <canvas id="regChart" height="180"></canvas>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="luxury-card p-4 h-100">
+      <h6 class="fw-bold mb-3">Project Creation Trends</h6>
+      <canvas id="projChart" height="180"></canvas>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="luxury-card p-4 h-100">
+      <h6 class="fw-bold mb-3">Most Popular Colours</h6>
+      <canvas id="colorsChart" height="220"></canvas>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="luxury-card p-4 h-100">
+      <h6 class="fw-bold mb-3">Most Popular Room Types</h6>
+      <canvas id="roomsChart" height="220"></canvas>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="luxury-card p-4 h-100">
+      <h6 class="fw-bold mb-3">Most Used Patterns</h6>
+      <canvas id="patternsChart" height="220"></canvas>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+  const chartData = {{ charts | tojson }};
+  const palette = ["#252525", "#9BAF91", "#C77B5A", "#C3A66B", "#6C8396", "#DCAE96"];
+
+  function safeLabels(arr) { return arr && arr.length ? arr : ["No records yet"]; }
+  function safeValues(arr) { return arr && arr.length ? arr : [0]; }
+
+  new Chart(document.getElementById("regChart"), {
+    type: "line",
+    data: {
+      labels: safeLabels(chartData.reg_labels),
+      datasets: [{ label: "Registrations", data: safeValues(chartData.reg_values), borderColor: "#252525", backgroundColor: "rgba(37,37,37,0.1)", fill: true, tension: 0.3 }]
+    },
+    options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+  });
+
+  new Chart(document.getElementById("projChart"), {
+    type: "bar",
+    data: {
+      labels: safeLabels(chartData.proj_labels),
+      datasets: [{ label: "Projects", data: safeValues(chartData.proj_values), backgroundColor: "#C77B5A", borderRadius: 6 }]
+    },
+    options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+  });
+
+  new Chart(document.getElementById("colorsChart"), {
+    type: "doughnut",
+    data: {
+      labels: safeLabels(chartData.color_labels),
+      datasets: [{ data: safeValues(chartData.color_values), backgroundColor: palette }]
+    }
+  });
+
+  new Chart(document.getElementById("roomsChart"), {
+    type: "bar",
+    data: {
+      labels: safeLabels(chartData.room_labels),
+      datasets: [{ label: "Rooms", data: safeValues(chartData.room_values), backgroundColor: "#9BAF91", borderRadius: 6 }]
+    },
+    options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+  });
+
+  new Chart(document.getElementById("patternsChart"), {
+    type: "pie",
+    data: {
+      labels: safeLabels(chartData.pattern_labels),
+      datasets: [{ data: safeValues(chartData.pattern_values), backgroundColor: palette }]
+    }
+  });
+</script>
+{% endblock %}

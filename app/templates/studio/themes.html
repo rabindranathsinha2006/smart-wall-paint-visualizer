@@ -1,0 +1,53 @@
+{% extends "dashboard/_layout.html" %}
+{% block title %}Room Theme Library — Smart Wall Paint Visualizer{% endblock %}
+
+{% block dashboard_content %}
+<div class="mb-4">
+  <span class="eyebrow-pill mb-2">Curated Interior Styles</span>
+  <h2 class="fw-bold mb-1">Room Theme Library ({{ themes|length }} Themes)</h2>
+  <p class="text-muted small mb-0">Select any interior design theme to apply its coordinated colour palette directly to your room project.</p>
+</div>
+
+<div class="row g-4">
+  {% for t in themes %}
+  <div class="col-md-6 col-xl-4">
+    <div class="luxury-card overflow-hidden h-100 d-flex flex-column">
+      <img src="{{ url_for('static', filename='images/' + t.reference_image) }}" class="w-100" style="height:190px;object-fit:cover;" alt="{{ t.name }}">
+      <div class="p-3 d-flex flex-column flex-grow-1">
+        <div class="d-flex justify-content-between mb-2">
+          <span class="badge bg-light text-dark border">{{ t.recommended_room }}</span>
+          <span class="small text-muted">{{ t.style_tag }}</span>
+        </div>
+        <h5 class="fw-bold mb-2">{{ t.name }}</h5>
+        <p class="small text-muted flex-grow-1">{{ t.description }}</p>
+
+        <div class="d-flex flex-wrap gap-2 mb-3">
+          {% for col in t.get_suggested_colors() %}
+          <span class="badge rounded-pill border text-dark bg-white d-inline-flex align-items-center gap-1 py-1 px-2">
+            <span class="rounded-circle border" style="width:12px;height:12px;background:{{ col.hex }};"></span>
+            {{ col.name }}
+          </span>
+          {% endfor %}
+        </div>
+
+        <form method="post" action="{{ url_for('visualizer.apply_theme', theme_id=t.id) }}" class="mt-auto">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          {% if user_projects %}
+          <div class="input-group input-group-sm">
+            <select name="project_id" class="form-select">
+              {% for up in user_projects %}
+                <option value="{{ up.id }}">{{ up.project_name }}</option>
+              {% endfor %}
+            </select>
+            <button type="submit" class="btn btn-luxury-primary">Apply Theme</button>
+          </div>
+          {% else %}
+          <a href="{{ url_for('projects.upload') }}" class="btn btn-sm btn-luxury-outline w-100">Upload Room to Apply</a>
+          {% endif %}
+        </form>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

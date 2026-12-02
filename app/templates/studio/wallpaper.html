@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+{% block title %}Wallpaper &amp; Texture Studio — {{ project.project_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-3 px-lg-4 py-3">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+      <span class="badge bg-light text-dark border me-2">Wallpaper &amp; Texture Studio</span>
+      <strong class="font-display fs-5">{{ project.project_name }}</strong>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="{{ url_for('visualizer.color_studio', project_id=project.id) }}" class="btn btn-sm btn-luxury-outline">Back to Colour Studio</a>
+      <button type="button" class="btn btn-sm btn-luxury-primary" id="savePatternDesignBtn">
+        <i class="bi bi-save me-1"></i> Save Pattern Settings
+      </button>
+      <button type="button" class="btn btn-sm btn-luxury-accent" id="downloadPatternPngBtn">
+        <i class="bi bi-download me-1"></i> Export PNG
+      </button>
+    </div>
+  </div>
+
+  <div class="studio-color-workspace">
+    <div class="canvas-stage">
+      <div class="canvas-container-inner">
+        <canvas id="wallpaperCanvas" style="max-width:100%;max-height:74vh;width:auto;height:auto;"></canvas>
+      </div>
+    </div>
+
+    <div class="studio-panel">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold mb-0">Repeatable Textures ({{ patterns|length }})</h6>
+        <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" id="clearWallpaperBtn">Remove Pattern</button>
+      </div>
+
+      <div class="row g-2 mb-3" style="max-height:330px;overflow-y:auto;">
+        {% for p in patterns %}
+        <div class="col-6">
+          <div class="border rounded-3 p-1 h-100 pattern-tile-card" style="cursor:pointer;"
+               data-pattern-id="{{ p.id }}"
+               data-pattern-name="{{ p.name }}"
+               data-pattern-url="{{ url_for('static', filename='patterns/' + p.image_filename) }}">
+            <div class="position-relative">
+              <img src="{{ url_for('static', filename='patterns/' + p.image_filename) }}" class="w-100 rounded-2" style="height:76px;object-fit:cover;" alt="{{ p.name }}">
+              <button type="button" class="btn btn-sm btn-light rounded-circle position-absolute top-0 end-0 m-1 p-1 shadow-sm {% if p.id in fav_pattern_ids %}active{% endif %}"
+                      data-fav-pattern="{{ p.id }}" title="Favourite Pattern" style="line-height:1;">
+                <i class="bi {% if p.id in fav_pattern_ids %}bi-heart-fill text-danger{% else %}bi-heart{% endif %}" style="font-size:0.72rem;"></i>
+              </button>
+            </div>
+            <div class="fw-semibold text-truncate mt-1" style="font-size:0.75rem;">{{ p.name }}</div>
+            <div class="text-muted" style="font-size:0.68rem;">{{ p.category }}</div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+
+      <div class="mb-3">
+        <div class="d-flex justify-content-between small"><label class="fw-semibold">Scale</label><span id="wpScaleVal">1.00x</span></div>
+        <input type="range" class="form-range" id="wpScaleRange" min="40" max="220" value="100">
+      </div>
+      <div class="mb-3">
+        <div class="d-flex justify-content-between small"><label class="fw-semibold">Opacity</label><span id="wpOpacityVal">85%</span></div>
+        <input type="range" class="form-range" id="wpOpacityRange" min="20" max="100" value="85">
+      </div>
+      <div class="mb-3">
+        <div class="d-flex justify-content-between small"><label class="fw-semibold">Rotation</label><span id="wpRotationVal">0°</span></div>
+        <input type="range" class="form-range" id="wpRotationRange" min="-45" max="45" value="0">
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/paint_engine.js') }}"></script>
+<script>
+  (function () {
+    const canvas = document.getElementById("wallpaperCanvas");
+    const originalUrl = "{{ url_for('projects.serve_private_media', kind='original', project_id=project.id, filename=project.original_image) }}";
+    const maskUrl = {{ ('"' + url_for('projects.serve_private_media', kind='mask', project_id=project.id, filename=project.mask_image) + '"') | safe if project.mask_image else 'null' }};
+    const saveUrl = "{{ url_for('visualizer.save_design', project_id=project.id) }}";
+
+    const state = {
+      origImg: null,
+      maskImg: null,
+      patternImg: null,
+      patternId: null,
+      patternName: null,
+      scale: 1.0,
+      opacity: 0.85,
+      rotation: 0,
+    };
+
+    function render() {
+      if (!state.origImg) return;
+      window.WallPaintEngine.renderToCanvas(canvas, {
+        origImg: state.origImg,
+        maskImg: state.maskImg,
+        colorHex: "{{ project.active_color_hex or '#EFECE6' }}",
+        opacity: 0.9,
+        patternImg: state.patternImg,
+        patternScale: state.scale,
+        patternOpacity: state.opacity,
+        patternRotation: state.rotation,
+      });
+    }
+
+    document.querySelectorAll(".pattern-tile-card").forEach((card) => {
+      card.addEventListener("click", (e) => {
+        if (e.target.closest("[data-fav-pattern]")) return;
+        document.querySelectorAll(".pattern-tile-card").forEach((c) => c.classList.remove("border-dark", "bg-light"));
+        card.classList.add("border-dark", "bg-light");
+        state.patternId = Number(card.dataset.patternId);
+        state.patternName = card.dataset.patternName;
+        const pImg = new Image();
+        pImg.crossOrigin = "anonymous";
+        pImg.onload = () => { state.patternImg = pImg; render(); };
+        pImg.src = card.dataset.patternUrl;
+      });
+    });
+
+    document.getElementById("clearWallpaperBtn").addEventListener("click", () => {
+      state.patternImg = null; state.patternId = null; state.patternName = null;
+      document.querySelectorAll(".pattern-tile-card").forEach((c) => c.classList.remove("border-dark", "bg-light"));
+      render();
+    });
+
+    document.getElementById("wpScaleRange").addEventListener("input", (e) => {
+      state.scale = Number(e.target.value) / 100;
+      document.getElementById("wpScaleVal").textContent = `${state.scale.toFixed(2)}x`;
+      render();
+    });
+    document.getElementById("wpOpacityRange").addEventListener("input", (e) => {
+      state.opacity = Number(e.target.value) / 100;
+      document.getElementById("wpOpacityVal").textContent = `${e.target.value}%`;
+      render();
+    });
+    document.getElementById("wpRotationRange").addEventListener("input", (e) => {
+      state.rotation = Number(e.target.value);
+      document.getElementById("wpRotationVal").textContent = `${state.rotation}°`;
+      render();
+    });
+
+    document.getElementById("downloadPatternPngBtn").addEventListener("click", () => {
+      window.WallPaintEngine.downloadCanvasPng(canvas, `wallpaper-${state.patternName || "room"}.png`);
+    });
+
+    document.getElementById("savePatternDesignBtn").addEventListener("click", async () => {
+      const res = await fetch(saveUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-CSRFToken": window.VisualizerApp.getCsrfToken() },
+        body: JSON.stringify({
+          design_name: state.patternName ? `Wallpaper: ${state.patternName}` : "Plain Wall Concept",
+          render_data_url: canvas.toDataURL("image/png"),
+          color_settings: {
+            colorHex: "{{ project.active_color_hex or '#EFECE6' }}",
+            colorName: "{{ project.active_color_name or 'Chalk Linen' }}",
+            patternId: state.patternId,
+            patternName: state.patternName,
+            patternScale: state.scale,
+            patternOpacity: state.opacity,
+            patternRotation: state.rotation,
+          },
+          lighting_settings: { lighting: "Natural Daylight" },
+        }),
+      });
+      const data = await res.json();
+      if (data.ok) window.VisualizerApp.showToast("Wallpaper settings saved to project!", "success");
+    });
+
+    const orig = new Image();
+    orig.crossOrigin = "anonymous";
+    orig.onload = () => {
+      state.origImg = orig;
+      if (maskUrl) {
+        const m = new Image();
+        m.crossOrigin = "anonymous";
+        m.onload = () => { state.maskImg = m; render(); };
+        m.src = maskUrl;
+      } else {
+        render();
+      }
+    };
+    orig.src = originalUrl;
+  })();
+</script>
+{% endblock %}

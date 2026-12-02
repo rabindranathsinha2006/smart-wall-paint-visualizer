@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+{% block title %}Upload Room Photo — Smart Wall Paint Visualizer{% endblock %}
+
+{% block content %}
+<div class="container py-5" style="max-width: 980px;">
+  <div class="text-center mb-4">
+    <span class="eyebrow-pill mb-2">Step 1 of 4 &bull; Upload Studio</span>
+    <h1 class="fw-bold">Upload Your Room Photograph</h1>
+    <p class="text-muted">Upload a clear photograph of your room for the best visualization experience.</p>
+  </div>
+
+  <div class="luxury-card p-4 p-md-5 mb-4">
+    <form method="post" enctype="multipart/form-data" id="uploadForm">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="row g-3 mb-4">
+        <div class="col-md-7">
+          <label class="form-label small fw-semibold">Project Name</label>
+          <input type="text" name="project_name" class="form-control rounded-3"
+                 placeholder="e.g. Master Bedroom Makeover" value="My Living Room Visualization" required>
+        </div>
+        <div class="col-md-5">
+          <label class="form-label small fw-semibold">Room Type</label>
+          <select name="room_type" class="form-select rounded-3">
+            {% for rt in room_types %}
+              <option value="{{ rt }}">{{ rt }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <!-- Dropzone -->
+      <div class="upload-dropzone mb-3" id="dropzone">
+        <input type="file" name="room_image" id="roomImageInput" accept=".jpg,.jpeg,.png,image/jpeg,image/png" class="d-none">
+        <div id="dropzonePrompt">
+          <i class="bi bi-cloud-arrow-up display-4 text-muted mb-2 d-block"></i>
+          <h5 class="fw-bold">Drag &amp; drop your room image here</h5>
+          <p class="small text-muted mb-3">Supports JPG, JPEG, and PNG up to {{ max_upload_mb }} MB.</p>
+          <button type="button" class="btn btn-luxury-outline" id="browseFileBtn">
+            <i class="bi bi-folder2-open me-1"></i> Browse Files
+          </button>
+        </div>
+        <div id="previewContainer" class="d-none">
+          <img id="imagePreview" src="#" alt="Room Preview" class="img-fluid rounded-3 shadow-sm mb-3" style="max-height:360px;">
+          <div class="small text-muted mb-3" id="fileMetaText"></div>
+          <div class="d-flex justify-content-center gap-2">
+            <button type="button" class="btn btn-sm btn-luxury-outline" id="replaceImageBtn">Replace Image</button>
+            <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-3" id="removeImageBtn">Remove</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Upload Progress Indicator -->
+      <div class="progress mb-3 d-none" id="uploadProgressWrap" style="height: 10px;">
+        <div class="progress-bar bg-dark progress-bar-striped progress-bar-animated" id="uploadProgressBar" style="width: 0%;"></div>
+      </div>
+
+      <div class="alert alert-light border small text-muted mb-4">
+        <i class="bi bi-shield-lock me-2 text-dark"></i>
+        <strong>Privacy &amp; Ownership Notice:</strong> Only upload photographs that you own or have permission to use. Uploaded photos are stored privately and never exposed publicly.
+      </div>
+
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <a href="{{ url_for('main.dashboard') }}" class="btn btn-luxury-outline">Back to Dashboard</a>
+        <button type="submit" class="btn btn-luxury-primary btn-lg" id="uploadContinueBtn" disabled>
+          Upload and Continue <i class="bi bi-arrow-right ms-1"></i>
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Optional Starter Sample Rooms -->
+  <div class="luxury-card p-4">
+    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+      <div>
+        <h5 class="fw-bold mb-0">Or Try With a Sample Interior Room</h5>
+        <p class="small text-muted mb-0">Test the Wall Selection Studio and Colour Engine immediately using a curated architectural room.</p>
+      </div>
+    </div>
+    <div class="row g-3">
+      {% for sample_file, title in [('sample_living.png', 'Modern Living Room'), ('sample_bedroom.png', 'Minimalist Bedroom'), ('sample_dining.png', 'Contemporary Dining Room')] %}
+      <div class="col-md-4">
+        <div class="border rounded-4 overflow-hidden h-100 d-flex flex-column">
+          <img src="{{ url_for('static', filename='images/' + sample_file) }}" class="w-100" style="height:150px;object-fit:cover;" alt="{{ title }}">
+          <div class="p-3 d-flex justify-content-between align-items-center mt-auto">
+            <span class="small fw-semibold">{{ title }}</span>
+            <form method="post" action="{{ url_for('projects.use_sample') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="sample_file" value="{{ sample_file }}">
+              <button type="submit" class="btn btn-sm btn-luxury-outline py-1 px-3">Use Sample</button>
+            </form>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function () {
+    const maxBytes = {{ max_upload_mb }} * 1024 * 1024;
+    const dropzone = document.getElementById("dropzone");
+    const fileInput = document.getElementById("roomImageInput");
+    const browseBtn = document.getElementById("browseFileBtn");
+    const replaceBtn = document.getElementById("replaceImageBtn");
+    const removeBtn = document.getElementById("removeImageBtn");
+    const promptEl = document.getElementById("dropzonePrompt");
+    const previewContainer = document.getElementById("previewContainer");
+    const previewImg = document.getElementById("imagePreview");
+    const fileMeta = document.getElementById("fileMetaText");
+    const submitBtn = document.getElementById("uploadContinueBtn");
+    const uploadForm = document.getElementById("uploadForm");
+    const progressWrap = document.getElementById("uploadProgressWrap");
+    const progressBar = document.getElementById("uploadProgressBar");
+
+    function handleFile(file) {
+      if (!file) return;
+      const validTypes = ["image/jpeg", "image/jpg", "image/png"];
+      if (!validTypes.includes(file.type)) {
+        window.VisualizerApp.showToast("Please choose a valid JPG, JPEG, or PNG image.", "danger");
+        fileInput.value = "";
+        return;
+      }
+      if (file.size > maxBytes) {
+        window.VisualizerApp.showToast("Selected file exceeds the {{ max_upload_mb }} MB limit.", "danger");
+        fileInput.value = "";
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        previewImg.src = e.target.result;
+        fileMeta.textContent = `${file.name} (${(file.size / (1024 * 1024)).toFixed(2)} MB)`;
+        promptEl.classList.add("d-none");
+        previewContainer.classList.remove("d-none");
+        submitBtn.disabled = false;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    browseBtn.addEventListener("click", (e) => { e.stopPropagation(); fileInput.click(); });
+    replaceBtn.addEventListener("click", (e) => { e.stopPropagation(); fileInput.click(); });
+    dropzone.addEventListener("click", () => { if (!previewContainer.classList.contains("d-none")) return; fileInput.click(); });
+
+    removeBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      fileInput.value = "";
+      previewImg.src = "#";
+      previewContainer.classList.add("d-none");
+      promptEl.classList.remove("d-none");
+      submitBtn.disabled = true;
+    });
+
+    fileInput.addEventListener("change", () => handleFile(fileInput.files[0]));
+
+    dropzone.addEventListener("dragover", (e) => { e.preventDefault(); dropzone.classList.add("dragover"); });
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+    dropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+      const file = e.dataTransfer.files[0];
+      if (file) {
+        const dt = new DataTransfer();
+        dt.items.add(file);
+        fileInput.files = dt.files;
+        handleFile(file);
+      }
+    });
+
+    uploadForm.addEventListener("submit", () => {
+      progressWrap.classList.remove("d-none");
+      progressBar.style.width = "75%";
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Uploading...';
+    });
+  })();
+</script>
+{% endblock %}

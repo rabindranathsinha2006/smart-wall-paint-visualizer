@@ -1,0 +1,74 @@
+{% extends "dashboard/_layout.html" %}
+{% block title %}Favourite Shades &amp; Patterns — Smart Wall Paint Visualizer{% endblock %}
+
+{% block dashboard_content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <h2 class="fw-bold mb-1">Favourite Colours &amp; Textures</h2>
+    <p class="text-muted small mb-0">Organize your saved paint shades and wallpaper patterns for quick application.</p>
+  </div>
+  <a href="{{ url_for('main.explore_colours') }}" class="btn btn-luxury-outline">Browse More Shades</a>
+</div>
+
+<h4 class="fw-bold mb-3">Saved Paint Colours ({{ fav_colors|length }})</h4>
+<div class="row g-3 mb-5">
+  {% for c in fav_colors %}
+  <div class="col-sm-6 col-md-4 col-xl-3">
+    <div class="luxury-card h-100 d-flex flex-column">
+      <div class="color-card-preview" style="background-color: {{ c.hex_code }};">
+        <button type="button" class="btn btn-sm btn-light rounded-circle position-absolute top-0 end-0 m-2 shadow-sm active"
+                data-fav-color="{{ c.id }}" title="Remove Favourite">
+          <i class="bi bi-heart-fill text-danger"></i>
+        </button>
+      </div>
+      <div class="p-3 d-flex flex-column flex-grow-1">
+        <div class="d-flex justify-content-between">
+          <h6 class="fw-bold mb-1">{{ c.name }}</h6>
+          <code class="small">{{ c.hex_code }}</code>
+        </div>
+        <div class="small text-muted mb-2">{{ c.category }} &bull; {{ c.finish }}</div>
+        {% if user_projects %}
+          <a href="{{ url_for('visualizer.color_studio', project_id=user_projects[0].id, color_hex=c.hex_code, color_name=c.name) }}"
+             class="btn btn-sm btn-luxury-primary mt-auto">Apply to Project</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <div class="col-12">
+    <div class="luxury-card p-4 text-center text-muted small">
+      No favourite paint colours yet. Visit <a href="{{ url_for('main.explore_colours') }}" class="text-decoration-underline">Explore Colours</a> and click the heart icon on any shade.
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<h4 class="fw-bold mb-3">Saved Wallpaper Patterns ({{ fav_patterns|length }})</h4>
+<div class="row g-3">
+  {% for p in fav_patterns %}
+  <div class="col-sm-6 col-md-4 col-xl-3">
+    <div class="luxury-card overflow-hidden h-100 d-flex flex-column">
+      <div class="position-relative">
+        <img src="{{ url_for('static', filename='patterns/' + p.image_filename) }}" class="w-100" style="height:150px;object-fit:cover;" alt="{{ p.name }}">
+        <button type="button" class="btn btn-sm btn-light rounded-circle position-absolute top-0 end-0 m-2 shadow-sm active"
+                data-fav-pattern="{{ p.id }}" title="Remove Pattern">
+          <i class="bi bi-heart-fill text-danger"></i>
+        </button>
+      </div>
+      <div class="p-3 d-flex flex-column flex-grow-1">
+        <h6 class="fw-bold mb-1">{{ p.name }}</h6>
+        <div class="small text-muted mb-2">{{ p.category }}</div>
+        {% if user_projects %}
+          <a href="{{ url_for('visualizer.color_studio', project_id=user_projects[0].id, pattern_id=p.id) }}"
+             class="btn btn-sm btn-luxury-outline mt-auto">Apply Texture</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <div class="col-12">
+    <div class="luxury-card p-4 text-center text-muted small">No favourite wallpaper patterns saved yet.</div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

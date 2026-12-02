@@ -1,0 +1,57 @@
+{% extends "dashboard/_layout.html" %}
+{% block title %}Studio Profile — Smart Wall Paint Visualizer{% endblock %}
+
+{% block dashboard_content %}
+<div class="mb-4">
+  <h2 class="fw-bold mb-1">Account Profile &amp; Security</h2>
+  <p class="text-muted small mb-0">Manage your display name and update your account password.</p>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="luxury-card p-4">
+      <h5 class="fw-bold mb-3">Profile Information</h5>
+      <form method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="update_profile">
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Full Name</label>
+          <input type="text" name="full_name" value="{{ current_user.full_name }}" class="form-control rounded-3" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Email Address</label>
+          <input type="email" value="{{ current_user.email }}" class="form-control rounded-3 bg-light" disabled>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Member Since</label>
+          <input type="text" value="{{ current_user.created_at.strftime('%B %d, %Y') }}" class="form-control rounded-3 bg-light" disabled>
+        </div>
+        <button type="submit" class="btn btn-luxury-primary">Update Profile</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="luxury-card p-4">
+      <h5 class="fw-bold mb-3">Change Password</h5>
+      <form method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="change_password">
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Current Password</label>
+          <input type="password" name="current_password" class="form-control rounded-3" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">New Password</label>
+          <input type="password" name="new_password" class="form-control rounded-3" minlength="8" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Confirm New Password</label>
+          <input type="password" name="confirm_password" class="form-control rounded-3" minlength="8" required>
+        </div>
+        <button type="submit" class="btn btn-luxury-outline">Update Password</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

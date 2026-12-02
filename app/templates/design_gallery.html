@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Design Gallery — Smart Wall Paint Visualizer{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="text-center mb-5">
+    <span class="eyebrow-pill mb-2">Interior Collections</span>
+    <h1 class="fw-bold">Design Themes &amp; Wallpaper Gallery</h1>
+    <p class="text-muted mx-auto" style="max-width:620px;">
+      Explore curated architectural room themes and repeatable wall textures ready to apply inside your project studio.
+    </p>
+  </div>
+
+  <h3 class="fw-bold mb-3">Room Design Themes ({{ themes|length }})</h3>
+  <div class="row g-4 mb-5">
+    {% for t in themes %}
+    <div class="col-md-6 col-lg-4">
+      <div class="luxury-card overflow-hidden h-100 d-flex flex-column">
+        <img src="{{ url_for('static', filename='images/' + t.reference_image) }}" alt="{{ t.name }}" class="w-100" style="height:210px;object-fit:cover;">
+        <div class="p-4 d-flex flex-column flex-grow-1">
+          <div class="d-flex justify-content-between mb-2">
+            <span class="badge bg-light text-dark border">{{ t.recommended_room }}</span>
+            <span class="small text-muted">{{ t.style_tag }}</span>
+          </div>
+          <h5 class="fw-bold mb-2">{{ t.name }}</h5>
+          <p class="small text-muted flex-grow-1">{{ t.description }}</p>
+          <div class="d-flex align-items-center justify-content-between pt-3 border-top">
+            <div class="d-flex gap-1">
+              {% for col in t.get_suggested_colors() %}
+                <span class="rounded-circle border" style="width:22px;height:22px;background:{{ col.hex }};display:inline-block;" title="{{ col.name }}"></span>
+              {% endfor %}
+            </div>
+            {% if current_user.is_authenticated %}
+              <form method="post" action="{{ url_for('visualizer.apply_theme', theme_id=t.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                {% if user_projects %}
+                  <input type="hidden" name="project_id" value="{{ user_projects[0].id }}">
+                {% endif %}
+                <button type="submit" class="btn btn-sm btn-luxury-primary">Apply Theme</button>
+              </form>
+            {% else %}
+              <a href="{{ url_for('auth.register') }}" class="btn btn-sm btn-luxury-outline">Start With Theme</a>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <h3 class="fw-bold mb-3">Wallpaper &amp; Texture Library ({{ patterns|length }})</h3>
+  <div class="row g-4">
+    {% for p in patterns %}
+    <div class="col-sm-6 col-md-4 col-lg-3">
+      <div class="luxury-card overflow-hidden h-100 d-flex flex-column">
+        <img src="{{ url_for('static', filename='patterns/' + p.image_filename) }}" alt="{{ p.name }}" class="w-100" style="height:170px;object-fit:cover;">
+        <div class="p-3 d-flex flex-column flex-grow-1">
+          <span class="badge bg-light text-dark border align-self-start mb-2">{{ p.category }}</span>
+          <h6 class="fw-bold mb-1">{{ p.name }}</h6>
+          <p class="small text-muted flex-grow-1 mb-2">{{ p.description }}</p>
+          {% if user_projects %}
+            <a href="{{ url_for('visualizer.color_studio', project_id=user_projects[0].id, pattern_id=p.id) }}" class="btn btn-sm btn-luxury-outline">Preview Texture</a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

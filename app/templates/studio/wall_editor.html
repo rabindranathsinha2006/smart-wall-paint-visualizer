@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block title %}Wall Selection Studio — {{ project.project_name }}{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-3 px-lg-4 py-3">
+  <!-- Studio Header Bar -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+      <span class="badge bg-light text-dark border me-2">Step 2 &bull; Wall Selection Studio</span>
+      <strong class="font-display fs-5">{{ project.project_name }}</strong>
+      <span class="small text-muted ms-2">({{ project.room_type }})</span>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+      <span class="badge bg-white text-dark border px-3 py-2" id="zoomBadge">100%</span>
+      <button type="button" class="btn btn-sm btn-luxury-outline" id="saveSelectionBtn">
+        <i class="bi bi-save me-1"></i> Save Selection
+      </button>
+      <button type="button" class="btn btn-sm btn-luxury-primary" id="continueStudioBtn">
+        Continue to Colour Studio <i class="bi bi-arrow-right ms-1"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- 3-Column Wall Editor Layout -->
+  <div class="studio-workspace">
+    <!-- LEFT TOOLBAR -->
+    <div class="studio-toolbar">
+      <button type="button" class="tool-btn active" data-tool="brush" title="Brush Tool">
+        <i class="bi bi-brush"></i><span>Brush</span>
+      </button>
+      <button type="button" class="tool-btn" data-tool="polygon" title="Polygon Selection Tool">
+        <i class="bi bi-bounding-box"></i><span>Polygon</span>
+      </button>
+      <button type="button" class="tool-btn" data-tool="eraser" title="Eraser Tool">
+        <i class="bi bi-eraser"></i><span>Eraser</span>
+      </button>
+      <hr class="w-75 my-1">
+      <button type="button" class="tool-btn" id="toolUndo" title="Undo">
+        <i class="bi bi-arrow-counterclockwise"></i><span>Undo</span>
+      </button>
+      <button type="button" class="tool-btn" id="toolRedo" title="Redo">
+        <i class="bi bi-arrow-clockwise"></i><span>Redo</span>
+      </button>
+      <button type="button" class="tool-btn text-danger" id="toolClear" title="Clear Selection">
+        <i class="bi bi-x-circle"></i><span>Clear</span>
+      </button>
+      <hr class="w-75 my-1">
+      <button type="button" class="tool-btn" id="toolZoomIn" title="Zoom In">
+        <i class="bi bi-zoom-in"></i><span>Zoom +</span>
+      </button>
+      <button type="button" class="tool-btn" id="toolZoomOut" title="Zoom Out">
+        <i class="bi bi-zoom-out"></i><span>Zoom -</span>
+      </button>
+      <button type="button" class="tool-btn" id="toolReset" title="Reset Zoom">
+        <i class="bi bi-aspect-ratio"></i><span>Reset</span>
+      </button>
+    </div>
+
+    <!-- CENTER CANVAS STAGE -->
+    <div class="canvas-stage" id="canvasStage">
+      <div class="canvas-container-inner">
+        <canvas id="baseCanvas"></canvas>
+        <canvas id="overlayCanvas"></canvas>
+      </div>
+      <button type="button" id="finishPolygonBtn"
+              class="btn btn-sm btn-luxury-accent position-absolute bottom-0 mb-3 d-none shadow">
+        <i class="bi bi-check2-circle me-1"></i> Complete Polygon
+      </button>
+    </div>
+
+    <!-- RIGHT INSPECTOR PANEL -->
+    <div class="studio-panel">
+      <h6 class="fw-bold mb-3">Selection Controls</h6>
+
+      <div class="mb-3">
+        <div class="d-flex justify-content-between small mb-1">
+          <label class="fw-semibold" for="brushSizeRange">Brush / Eraser Size</label>
+          <span id="brushSizeValue" class="text-muted">28px</span>
+        </div>
+        <input type="range" class="form-range" id="brushSizeRange" min="6" max="120" value="28">
+      </div>
+
+      <div class="mb-4">
+        <div class="d-flex justify-content-between small mb-1">
+          <label class="fw-semibold" for="selectionOpacityRange">Highlight Opacity</label>
+          <span id="selectionOpacityValue" class="text-muted">48%</span>
+        </div>
+        <input type="range" class="form-range" id="selectionOpacityRange" min="15" max="85" value="48">
+      </div>
+
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h6 class="fw-bold mb-0">Wall Regions (<span id="wallRegionCount">1</span>)</h6>
+        <button type="button" class="btn btn-sm btn-luxury-outline py-0 px-2" id="addWallRegionBtn">
+          <i class="bi bi-plus-lg"></i> Add Wall
+        </button>
+      </div>
+      <div id="regionList" class="mb-3"></div>
+
+      <h6 class="fw-bold small text-uppercase text-muted mb-2">Polygons on Active Wall</h6>
+      <div id="polygonList" class="mb-4"></div>
+
+      <div class="p-3 rounded-3 bg-light border small text-muted">
+        <div class="fw-semibold text-dark mb-1"><i class="bi bi-info-circle me-1"></i>How to Select Walls</div>
+        <ul class="ps-3 mb-0">
+          <li><strong>Brush:</strong> Click &amp; drag directly over wall areas.</li>
+          <li><strong>Polygon:</strong> Click corners around a wall, then double-click or click the first point to close.</li>
+          <li><strong>Eraser:</strong> Clean edges around frames, windows, or furniture.</li>
+          <li><strong>Multi-Wall:</strong> Add separate Wall Regions to paint accent walls a different shade.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  window.WALL_EDITOR_CONFIG = {
+    projectId: {{ project.id }},
+    imageUrl: "{{ url_for('projects.serve_private_media', kind='original', project_id=project.id, filename=project.original_image) }}",
+    saveUrl: "{{ url_for('visualizer.save_selection', project_id=project.id) }}",
+    initialSelection: {{ selection_data | tojson }},
+  };
+</script>
+<script src="{{ url_for('static', filename='js/wall_editor.js') }}"></script>
+{% endblock %}

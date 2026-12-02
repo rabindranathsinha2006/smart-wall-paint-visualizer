@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block footer %}{% endblock %}
+{% block content %}
+<div class="dashboard-shell">
+  <aside class="dashboard-sidebar">
+    <div class="px-2 pb-3 mb-3 border-bottom">
+      <span class="badge bg-danger rounded-pill mb-1">Administrator</span>
+      <div class="fw-semibold text-truncate">{{ current_user.full_name }}</div>
+    </div>
+    <nav>
+      <a class="sidebar-nav-link {% if request.endpoint == 'admin.dashboard' %}active{% endif %}" href="{{ url_for('admin.dashboard') }}">
+        <i class="bi bi-speedometer2"></i> Analytics Overview
+      </a>
+      <a class="sidebar-nav-link {% if request.endpoint == 'admin.manage_colors' %}active{% endif %}" href="{{ url_for('admin.manage_colors') }}">
+        <i class="bi bi-palette"></i> Colour Management
+      </a>
+      <a class="sidebar-nav-link {% if request.endpoint == 'admin.manage_patterns' %}active{% endif %}" href="{{ url_for('admin.manage_patterns') }}">
+        <i class="bi bi-grid-3x3"></i> Pattern Management
+      </a>
+      <a class="sidebar-nav-link {% if request.endpoint == 'admin.manage_users' %}active{% endif %}" href="{{ url_for('admin.manage_users') }}">
+        <i class="bi bi-people"></i> User Management
+      </a>
+      <hr>
+      <a class="sidebar-nav-link" href="{{ url_for('main.dashboard') }}">
+        <i class="bi bi-person-workspace"></i> User Studio View
+      </a>
+      <a class="sidebar-nav-link text-muted" href="{{ url_for('auth.logout') }}">
+        <i class="bi bi-box-arrow-right"></i> Logout
+      </a>
+    </nav>
+  </aside>
+
+  <section class="dashboard-main">
+    {% block admin_content %}{% endblock %}
+  </section>
+</div>
+{% endblock %}

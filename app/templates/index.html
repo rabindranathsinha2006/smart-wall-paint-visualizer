@@ -1,0 +1,383 @@
+{% extends "base.html" %}
+{% block title %}Smart Wall Paint Visualizer — Transform Your Walls{% endblock %}
+
+{% block content %}
+<!-- HERO SECTION -->
+<section class="hero-section">
+  <div class="container">
+    <div class="row align-items-center g-5">
+      <div class="col-lg-6">
+        <span class="eyebrow-pill mb-3">
+          <i class="bi bi-sparkles text-warning"></i> Transform Your Walls. Visualize Your Imagination.
+        </span>
+        <h1 class="hero-title">Your Dream Walls, Before the First Brushstroke.</h1>
+        <p class="hero-subtitle">
+          Discover the perfect colours for your home. Upload your room, explore beautiful shades, and see your walls transform in seconds.
+        </p>
+        <div class="d-flex flex-wrap gap-3 mb-4">
+          <a href="{{ url_for('projects.upload') if current_user.is_authenticated else url_for('auth.register') }}"
+             class="btn btn-luxury-primary btn-lg">
+            Start Visualizing <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+          <a href="{{ url_for('main.design_gallery') }}" class="btn btn-luxury-outline btn-lg">
+            Explore Design Gallery
+          </a>
+        </div>
+
+        <!-- Live Hero Colour Preview Selector -->
+        <div class="glass-panel p-3 d-inline-flex flex-wrap align-items-center gap-3">
+          <span class="small fw-semibold text-muted">Try Shade Preview:</span>
+          <div class="d-flex align-items-center gap-2" id="heroSwatchBar">
+            <button type="button" class="swatch-circle active" style="background:#9CAF88" data-hero-tint="rgba(156,175,136,0.38)" data-hero-label="Sage Green (#9CAF88)" title="Sage Green"></button>
+            <button type="button" class="swatch-circle" style="background:#C77B5A" data-hero-tint="rgba(199,123,90,0.36)" data-hero-label="Terracotta (#C77B5A)" title="Terracotta"></button>
+            <button type="button" class="swatch-circle" style="background:#D8C3A5" data-hero-tint="rgba(216,195,165,0.34)" data-hero-label="Warm Beige (#D8C3A5)" title="Warm Beige"></button>
+            <button type="button" class="swatch-circle" style="background:#36454F" data-hero-tint="rgba(54,69,79,0.44)" data-hero-label="Charcoal Grey (#36454F)" title="Charcoal Grey"></button>
+            <button type="button" class="swatch-circle" style="background:#87CEEB" data-hero-tint="rgba(135,206,235,0.35)" data-hero-label="Ocean Breeze (#87CEEB)" title="Ocean Breeze"></button>
+          </div>
+          <span class="badge bg-dark text-white rounded-pill px-3 py-2" id="heroActiveShade">Sage Green (#9CAF88)</span>
+        </div>
+      </div>
+
+      <div class="col-lg-6">
+        <div class="hero-visual-wrapper">
+          <div class="hero-floating-card hero-float-1">
+            <i class="bi bi-palette-fill text-warning me-2"></i>{{ color_count }}+ Premium Shades
+          </div>
+          <div class="hero-floating-card hero-float-2">
+            <i class="bi bi-grid-3x3-gap-fill text-success me-2"></i>{{ theme_count }}+ Design Themes
+          </div>
+          <div class="hero-floating-card hero-float-3">
+            <i class="bi bi-lightning-charge-fill text-danger me-2"></i>Real-Time Preview
+          </div>
+          <div class="hero-floating-card hero-float-4">
+            <i class="bi bi-stars text-primary me-2"></i>Personalized Recommendations
+          </div>
+
+          <div class="hero-image-frame">
+            <img src="{{ url_for('static', filename='images/hero_painted.png') }}"
+                 alt="Luxury Living Room Virtual Wall Preview"
+                 class="img-fluid w-100" id="heroPreviewImage">
+            <div id="heroTintLayer"
+                 style="position:absolute;inset:0;pointer-events:none;mix-blend-mode:multiply;background:rgba(156,175,136,0.12);transition:background 0.35s ease;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS / FEATURE SECTIONS -->
+<section class="py-5 bg-white border-top border-bottom" id="how-it-works">
+  <div class="container py-4">
+    <div class="text-center mb-5" id="features">
+      <span class="eyebrow-pill mb-2">Simple 4-Step Workflow</span>
+      <h2 class="display-6 fw-bold">From Photograph to Dream Interior</h2>
+      <p class="text-muted mx-auto" style="max-width:600px;">
+        Built for homeowners, interior stylists, and design students who want accurate manual control with realistic lighting and shadow preservation.
+      </p>
+    </div>
+    <div class="row g-4">
+      <div class="col-md-6 col-lg-3">
+        <div class="luxury-card p-4 h-100">
+          <div class="stat-icon bg-light text-dark mb-3"><i class="bi bi-cloud-upload"></i></div>
+          <span class="text-uppercase small fw-bold text-muted">Step 01</span>
+          <h5 class="mt-1 mb-2">Upload Your Room</h5>
+          <p class="small text-muted mb-0">
+            Securely upload JPG or PNG room photographs or start immediately with our curated interior sample rooms.
+          </p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-3">
+        <div class="luxury-card p-4 h-100">
+          <div class="stat-icon mb-3" style="background:rgba(155,175,145,0.2);color:#4f6644;"><i class="bi bi-bounding-box-circles"></i></div>
+          <span class="text-uppercase small fw-bold text-muted">Step 02</span>
+          <h5 class="mt-1 mb-2">Select Your Walls</h5>
+          <p class="small text-muted mb-0">
+            Use precision Brush, Polygon, and Eraser tools with Undo/Redo and multi-wall regions to isolate walls without colour bleed.
+          </p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-3">
+        <div class="luxury-card p-4 h-100">
+          <div class="stat-icon mb-3" style="background:rgba(199,123,90,0.18);color:#9c4d2d;"><i class="bi bi-droplet-half"></i></div>
+          <span class="text-uppercase small fw-bold text-muted">Step 03</span>
+          <h5 class="mt-1 mb-2">Explore Beautiful Colours</h5>
+          <p class="small text-muted mb-0">
+            Test 45+ curated shades, colour harmony wheels, matte/satin/glossy finishes, and seamless wallpaper textures.
+          </p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-3">
+        <div class="luxury-card p-4 h-100">
+          <div class="stat-icon mb-3" style="background:rgba(195,166,107,0.2);color:#7b6332;"><i class="bi bi-sliders2-vertical"></i></div>
+          <span class="text-uppercase small fw-bold text-muted">Step 04</span>
+          <h5 class="mt-1 mb-2">Preview Your Dream Space</h5>
+          <p class="small text-muted mb-0">
+            Simulate daylight or evening lighting, drag the Before &amp; After slider, calculate paint litres, and export high-res PNGs.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- POPULAR ROOM TRANSFORMATIONS -->
+<section class="py-5">
+  <div class="container py-4">
+    <div class="row align-items-center g-5">
+      <div class="col-lg-5">
+        <span class="eyebrow-pill mb-2">Before &amp; After Precision</span>
+        <h2 class="display-6 fw-bold mb-3">Natural Shadows &amp; Wall Texture Preserved</h2>
+        <p class="text-muted mb-4">
+          Unlike flat colour overlays, our Canvas luminance-blending engine preserves ambient occlusion, corner shadows, and natural daylight falloff across every wall surface.
+        </p>
+        <ul class="list-unstyled d-flex flex-column gap-2 mb-4 small">
+          <li><i class="bi bi-check-circle-fill text-success me-2"></i>Interactive before-and-after comparison slider</li>
+          <li><i class="bi bi-check-circle-fill text-success me-2"></i>Compare Matte, Satin, and Glossy paint finishes</li>
+          <li><i class="bi bi-check-circle-fill text-success me-2"></i>Simulate Daylight, Warm Evening &amp; Cool White lighting</li>
+        </ul>
+        <a href="{{ url_for('projects.upload') if current_user.is_authenticated else url_for('auth.register') }}"
+           class="btn btn-luxury-accent">Try With Your Room</a>
+      </div>
+      <div class="col-lg-7">
+        <div class="ba-container" id="landingBaContainer">
+          <img src="{{ url_for('static', filename='images/hero_original.png') }}" alt="Original Living Room">
+          <div class="ba-after-wrap" id="landingBaAfterWrap" style="clip-path: inset(0 48% 0 0);">
+            <img src="{{ url_for('static', filename='images/hero_painted.png') }}" alt="Painted Living Room">
+          </div>
+          <div class="ba-handle" id="landingBaHandle" style="left: 52%;">
+            <div class="ba-handle-knob"><i class="bi bi-arrows-expand-vertical" style="transform:rotate(90deg);"></i></div>
+          </div>
+          <span class="position-absolute top-0 start-0 m-3 badge bg-dark bg-opacity-75 rounded-pill px-3 py-2">After: Sage &amp; Beige</span>
+          <span class="position-absolute top-0 end-0 m-3 badge bg-light text-dark bg-opacity-90 rounded-pill px-3 py-2">Before: Original</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TRENDING WALL COLOURS -->
+<section class="py-5 bg-white border-top border-bottom">
+  <div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-end mb-4 gap-3">
+      <div>
+        <span class="eyebrow-pill mb-2">Curated Palette</span>
+        <h2 class="fw-bold mb-0">Trending Wall Colours</h2>
+      </div>
+      <a href="{{ url_for('main.explore_colours') }}" class="btn btn-luxury-outline">View All Shades</a>
+    </div>
+    <div class="row g-3">
+      {% for c in trending_colors %}
+      <div class="col-6 col-md-4 col-lg-3">
+        <div class="luxury-card h-100">
+          <div class="color-card-preview" style="background-color: {{ c.hex_code }};">
+            <span class="position-absolute bottom-0 start-0 m-2 badge bg-white text-dark shadow-sm">{{ c.hex_code }}</span>
+          </div>
+          <div class="p-3">
+            <h6 class="fw-bold mb-1">{{ c.name }}</h6>
+            <div class="small text-muted mb-2">{{ c.category }} &bull; {{ c.finish }}</div>
+            <p class="small text-muted mb-0" style="font-size:0.8rem;">{{ c.description[:78] }}...</p>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- FEATURED DESIGN COLLECTIONS -->
+<section class="py-5">
+  <div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-end mb-4 gap-3">
+      <div>
+        <span class="eyebrow-pill mb-2">Curated Inspiration</span>
+        <h2 class="fw-bold mb-0">Featured Room Design Themes</h2>
+      </div>
+      <a href="{{ url_for('main.design_gallery') }}" class="btn btn-luxury-outline">Explore Full Gallery</a>
+    </div>
+    <div class="row g-4">
+      {% for t in themes %}
+      <div class="col-md-6 col-lg-4">
+        <div class="luxury-card overflow-hidden h-100 d-flex flex-column">
+          <img src="{{ url_for('static', filename='images/' + t.reference_image) }}" alt="{{ t.name }}" class="w-100" style="height:210px;object-fit:cover;">
+          <div class="p-4 flex-grow-1 d-flex flex-column">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="badge rounded-pill bg-light text-dark border">{{ t.recommended_room }}</span>
+              <span class="small text-muted">{{ t.style_tag }}</span>
+            </div>
+            <h5 class="fw-bold mb-2">{{ t.name }}</h5>
+            <p class="small text-muted flex-grow-1">{{ t.description }}</p>
+            <div class="d-flex align-items-center gap-2 pt-2 border-top">
+              {% for col in t.get_suggested_colors() %}
+                <span class="rounded-circle border" style="width:22px;height:22px;background:{{ col.hex }};display:inline-block;" title="{{ col.name }} ({{ col.hex }})"></span>
+              {% endfor %}
+              <a href="{{ url_for('visualizer.themes_library') }}" class="ms-auto small fw-semibold text-decoration-underline">Preview Theme</a>
+            </div>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- CUSTOMER BENEFITS & DEMO TESTIMONIALS -->
+<section class="py-5 bg-white border-top border-bottom">
+  <div class="container py-4">
+    <div class="row g-4 mb-5">
+      <div class="col-md-4">
+        <div class="p-4 rounded-4 h-100" style="background:var(--ivory);">
+          <i class="bi bi-shield-check fs-2 text-success mb-2 d-block"></i>
+          <h5 class="fw-bold">Zero Guesswork &amp; Cost Savings</h5>
+          <p class="small text-muted mb-0">Avoid costly repaint mistakes by testing dozens of shades and calculating exact paint litres in advance.</p>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="p-4 rounded-4 h-100" style="background:var(--ivory);">
+          <i class="bi bi-sun fs-2 text-warning mb-2 d-block"></i>
+          <h5 class="fw-bold">Lighting &amp; Finish Confidence</h5>
+          <p class="small text-muted mb-0">Preview how Matte, Satin, and Glossy finishes respond under warm evening lamps or cool daylight.</p>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="p-4 rounded-4 h-100" style="background:var(--ivory);">
+          <i class="bi bi-lock fs-2 text-dark mb-2 d-block"></i>
+          <h5 class="fw-bold">Private Room Security</h5>
+          <p class="small text-muted mb-0">Your uploaded room photos remain strictly private to your account and can be deleted anytime.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="text-center mb-4">
+      <span class="eyebrow-pill mb-2">Demo Showcase Reviews</span>
+      <h3 class="fw-bold">How Homeowners Use the Studio</h3>
+      <p class="small text-muted">Sample portfolio testimonials illustrating real-world platform workflows.</p>
+    </div>
+    <div class="row g-4">
+      <div class="col-md-4">
+        <div class="luxury-card p-4 h-100">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="text-warning"><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i></span>
+            <span class="badge bg-light text-muted border">Demo Review</span>
+          </div>
+          <p class="small text-muted">"Comparing Sage Green against Warm Beige under Warm Evening Light saved us from painting our north-facing bedroom too cool."</p>
+          <div class="fw-semibold small">— Ananya Sharma, Homeowner (Demo)</div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="luxury-card p-4 h-100">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="text-warning"><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i></span>
+            <span class="badge bg-light text-muted border">Demo Review</span>
+          </div>
+          <p class="small text-muted">"The polygon wall selector lets me mark an accent wall cleanly around framed artwork and export PNG concepts for clients."</p>
+          <div class="fw-semibold small">— Marcus Vance, Interior Stylist (Demo)</div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="luxury-card p-4 h-100">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="text-warning"><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i></span>
+            <span class="badge bg-light text-muted border">Demo Review</span>
+          </div>
+          <p class="small text-muted">"Being able to test Carrara marble wallpaper texture and immediately estimate paint litres made planning our renovation effortless."</p>
+          <div class="fw-semibold small">— Priya Nair, Architect (Demo)</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FAQ SECTION -->
+<section class="py-5" id="faq">
+  <div class="container py-4" style="max-width: 840px;">
+    <div class="text-center mb-4">
+      <span class="eyebrow-pill mb-2">Questions &amp; Answers</span>
+      <h2 class="fw-bold">Frequently Asked Questions</h2>
+    </div>
+    <div class="accordion" id="faqAccordion">
+      <div class="accordion-item border rounded-4 mb-3 overflow-hidden">
+        <h2 class="accordion-header">
+          <button class="accordion-button fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faq1">
+            Are my uploaded room photographs kept private?
+          </button>
+        </h2>
+        <div id="faq1" class="accordion-collapse collapse show" data-bs-parent="#faqAccordion">
+          <div class="accordion-body small text-muted">
+            Yes. Room photos are stored outside the public static directory and served exclusively through authenticated user ownership checks. You can delete any project and its photographs at any time.
+          </div>
+        </div>
+      </div>
+      <div class="accordion-item border rounded-4 mb-3 overflow-hidden">
+        <h2 class="accordion-header">
+          <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faq2">
+            How do wall shadows and textures stay visible when I paint a wall?
+          </button>
+        </h2>
+        <div id="faq2" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+          <div class="accordion-body small text-muted">
+            Our HTML5 Canvas engine calculates relative wall luminance per pixel and blends your selected colour or wallpaper texture with the original room's natural shading rather than covering it with a flat fill.
+          </div>
+        </div>
+      </div>
+      <div class="accordion-item border rounded-4 mb-3 overflow-hidden">
+        <h2 class="accordion-header">
+          <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faq3">
+            Can I paint different walls in the same room with different colours?
+          </button>
+        </h2>
+        <div id="faq3" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+          <div class="accordion-body small text-muted">
+            Yes! In the Wall Selection Studio you can create multiple Wall Regions (e.g., Main Wall and Accent Wall), and apply different shades or full colour harmonies across them.
+          </div>
+        </div>
+      </div>
+      <div class="accordion-item border rounded-4 overflow-hidden">
+        <h2 class="accordion-header">
+          <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faq4">
+            Is the lighting simulation physically accurate?
+          </button>
+        </h2>
+        <div id="faq4" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+          <div class="accordion-body small text-muted">
+            The lighting simulator provides a realistic colour-temperature visual approximation for Natural Daylight, Warm Evening Light, Cool White Light, and Soft Ambient Light to help guide colour decisions before purchasing paint samples.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  // Interactive Hero Colour Swatch Preview
+  document.querySelectorAll("[data-hero-tint]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-hero-tint]").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById("heroTintLayer").style.background = btn.dataset.heroTint;
+      document.getElementById("heroActiveShade").textContent = btn.dataset.heroLabel;
+    });
+  });
+
+  // Landing Page Before/After Slider
+  (function () {
+    const container = document.getElementById("landingBaContainer");
+    const afterWrap = document.getElementById("landingBaAfterWrap");
+    const handle = document.getElementById("landingBaHandle");
+    if (!container || !afterWrap || !handle) return;
+    let dragging = false;
+    function update(clientX) {
+      const rect = container.getBoundingClientRect();
+      const pct = Math.max(4, Math.min(96, ((clientX - rect.left) / rect.width) * 100));
+      afterWrap.style.clipPath = `inset(0 ${100 - pct}% 0 0)`;
+      handle.style.left = `${pct}%`;
+    }
+    handle.addEventListener("pointerdown", () => (dragging = true));
+    container.addEventListener("pointerdown", (e) => { dragging = true; update(e.clientX); });
+    window.addEventListener("pointermove", (e) => { if (dragging) update(e.clientX); });
+    window.addEventListener("pointerup", () => (dragging = false));
+  })();
+</script>
+{% endblock %}

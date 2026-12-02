@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Explore Paint Colours — Smart Wall Paint Visualizer{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+    <div>
+      <span class="eyebrow-pill mb-2">Studio Shade Library</span>
+      <h1 class="fw-bold mb-1">Explore Curated Paint Colours</h1>
+      <p class="text-muted mb-0">Browse {{ colors|length }} curated interior shades across 10 timeless architectural categories.</p>
+    </div>
+    <form class="d-flex gap-2" method="get" action="{{ url_for('main.explore_colours') }}">
+      <select name="category" class="form-select rounded-pill" onchange="this.form.submit()">
+        <option value="All" {% if selected_category == 'All' %}selected{% endif %}>All Categories</option>
+        {% for cat in categories %}
+          <option value="{{ cat }}" {% if selected_category == cat %}selected{% endif %}>{{ cat }}</option>
+        {% endfor %}
+      </select>
+      <input type="text" name="q" value="{{ search_query }}" class="form-control rounded-pill" placeholder="Search shade or HEX...">
+      <button class="btn btn-luxury-primary" type="submit">Filter</button>
+    </form>
+  </div>
+
+  <div class="row g-4">
+    {% for c in colors %}
+    <div class="col-sm-6 col-md-4 col-lg-3">
+      <div class="luxury-card h-100 d-flex flex-column">
+        <div class="color-card-preview" style="background-color: {{ c.hex_code }};">
+          <span class="position-absolute top-0 start-0 m-2 badge bg-white text-dark shadow-sm">{{ c.category }}</span>
+          {% if current_user.is_authenticated %}
+          <button type="button"
+                  class="btn btn-sm btn-light rounded-circle position-absolute top-0 end-0 m-2 shadow-sm {% if c.id in fav_color_ids %}active{% endif %}"
+                  data-fav-color="{{ c.id }}" title="Toggle Favourite">
+            <i class="bi {% if c.id in fav_color_ids %}bi-heart-fill text-danger{% else %}bi-heart{% endif %}"></i>
+          </button>
+          {% endif %}
+        </div>
+        <div class="p-3 d-flex flex-column flex-grow-1">
+          <div class="d-flex justify-content-between align-items-start mb-1">
+            <h6 class="fw-bold mb-0">{{ c.name }}</h6>
+            <code class="small text-muted">{{ c.hex_code }}</code>
+          </div>
+          <div class="small text-muted mb-2">{{ c.rgb_value }} &bull; {{ c.finish }}</div>
+          <p class="small text-muted flex-grow-1">{{ c.description }}</p>
+          <div class="d-flex justify-content-between align-items-center pt-2 border-top mt-2">
+            <span class="badge bg-light text-dark border">{{ c.suggested_room }}</span>
+            {% if user_projects %}
+              <a href="{{ url_for('visualizer.color_studio', project_id=user_projects[0].id, color_hex=c.hex_code, color_name=c.name) }}"
+                 class="btn btn-sm btn-luxury-primary py-1 px-3">Try on Wall</a>
+            {% else %}
+              <a href="{{ url_for('projects.upload') if current_user.is_authenticated else url_for('auth.register') }}"
+                 class="btn btn-sm btn-luxury-outline py-1 px-3">Visualize</a>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+    {% else %}
+    <div class="col-12 text-center py-5">
+      <p class="text-muted">No paint colours matched your search criteria.</p>
+      <a href="{{ url_for('main.explore_colours') }}" class="btn btn-luxury-outline">Reset Filters</a>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

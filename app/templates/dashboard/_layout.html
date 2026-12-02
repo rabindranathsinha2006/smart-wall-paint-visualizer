@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block footer %}{% endblock %}
+{% block content %}
+<div class="dashboard-shell">
+  <aside class="dashboard-sidebar">
+    <div class="px-2 pb-3 mb-3 border-bottom">
+      <div class="small text-muted">Signed in as</div>
+      <div class="fw-semibold text-truncate">{{ current_user.full_name }}</div>
+      <span class="badge rounded-pill bg-light text-dark border mt-1">{{ current_user.role|title }}</span>
+    </div>
+
+    <nav>
+      <a class="sidebar-nav-link {% if request.endpoint == 'main.dashboard' %}active{% endif %}" href="{{ url_for('main.dashboard') }}">
+        <i class="bi bi-grid-1x2"></i> Overview
+      </a>
+      <a class="sidebar-nav-link {% if request.endpoint == 'projects.list_projects' %}active{% endif %}" href="{{ url_for('projects.list_projects') }}">
+        <i class="bi bi-folder2-open"></i> My Projects
+      </a>
+      <a class="sidebar-nav-link {% if request.endpoint == 'projects.upload' %}active{% endif %}" href="{{ url_for('projects.upload') }}">
+        <i class="bi bi-cloud-arrow-up"></i> New Visualization
+      </a>
+      {% set first_proj = current_user.projects.first() %}
+      <a class="sidebar-nav-link {% if request.endpoint == 'visualizer.color_studio' %}active{% endif %}"
+         href="{{ url_for('visualizer.color_studio', project_id=first_proj.id) if first_proj else url_for('projects.upload') }}">
+        <i class="bi bi-palette"></i> Colour Studio
+      </a>
+      <a class="sidebar-nav-link {% if request.endpoint == 'visualizer.recommendations' %}active{% endif %}" href="{{ url_for('visualizer.recommendations') }}">
+        <i class="bi bi-stars"></i> Smart Recommendations
+      </a>
+      <a class="sidebar-nav-link {% if request.endpoint == 'visualizer.themes_library' %}active{% endif %}" href="{{ url_for('visualizer.themes_library') }}">
+        <i class="bi bi-collection"></i> Room Themes
+      </a>
+      <a class="sidebar-nav-link {% if request.endpoint == 'main.design_gallery' %}active{% endif %}" href="{{ url_for('main.design_gallery') }}">
+        <i class="bi bi-images"></i> Design Gallery
+      </a>
+      <a class="sidebar-nav-link {% if request.endpoint == 'main.favourites' %}active{% endif %}" href="{{ url_for('main.favourites') }}">
+        <i class="bi bi-heart"></i> Favourite Shades
+      </a>
+      <a class="sidebar-nav-link {% if request.endpoint == 'projects.history' %}active{% endif %}" href="{{ url_for('projects.history') }}">
+        <i class="bi bi-clock-history"></i> Design History
+      </a>
+      <a class="sidebar-nav-link {% if request.endpoint == 'visualizer.paint_calculator' %}active{% endif %}" href="{{ url_for('visualizer.paint_calculator') }}">
+        <i class="bi bi-calculator"></i> Paint Estimator
+      </a>
+      <a class="sidebar-nav-link {% if request.endpoint == 'main.profile' %}active{% endif %}" href="{{ url_for('main.profile') }}">
+        <i class="bi bi-person-gear"></i> Profile
+      </a>
+      {% if current_user.is_admin %}
+      <a class="sidebar-nav-link text-danger" href="{{ url_for('admin.dashboard') }}">
+        <i class="bi bi-shield-lock"></i> Admin Dashboard
+      </a>
+      {% endif %}
+      <a class="sidebar-nav-link text-muted mt-3 border-top pt-3" href="{{ url_for('auth.logout') }}">
+        <i class="bi bi-box-arrow-right"></i> Logout
+      </a>
+    </nav>
+  </aside>
+
+  <section class="dashboard-main">
+    {% block dashboard_content %}{% endblock %}
+  </section>
+</div>
+{% endblock %}

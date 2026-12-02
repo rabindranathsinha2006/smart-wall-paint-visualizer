@@ -1,0 +1,82 @@
+{% extends "dashboard/_layout.html" %}
+{% block title %}Design History &amp; Saved Versions — Smart Wall Paint Visualizer{% endblock %}
+
+{% block dashboard_content %}
+<div class="mb-4">
+  <h2 class="fw-bold mb-1">Design History &amp; Saved Designs</h2>
+  <p class="text-muted small mb-0">Inspect your saved design concepts and restore previous project versions anytime.</p>
+</div>
+
+<h4 class="fw-bold mb-3">Saved Design Concepts</h4>
+<div class="row g-3 mb-5">
+  {% for d in saved_designs %}
+  <div class="col-md-6 col-xl-4">
+    <div class="luxury-card overflow-hidden h-100 d-flex flex-column">
+      <img src="{{ url_for('projects.serve_private_media', kind='render', project_id=d.project_id, filename=d.preview_image) }}"
+           alt="{{ d.design_name }}" class="w-100" style="height:185px;object-fit:cover;">
+      <div class="p-3 d-flex flex-column flex-grow-1">
+        <h6 class="fw-bold mb-1">{{ d.design_name }}</h6>
+        <div class="small text-muted mb-2">{{ d.project.project_name }} &bull; {{ d.created_at.strftime('%b %d, %Y %H:%M') }}</div>
+        {% set cs = d.get_color_settings() %}
+        {% set ls = d.get_lighting_settings() %}
+        <div class="small text-muted mb-3">
+          {% if cs.get('colorName') %}Shade: <strong>{{ cs.get('colorName') }}</strong>{% endif %}
+          {% if cs.get('finish') %} &bull; {{ cs.get('finish') }}{% endif %}
+          {% if ls.get('lighting') %} &bull; {{ ls.get('lighting') }}{% endif %}
+        </div>
+        <div class="mt-auto d-flex gap-2">
+          <a href="{{ url_for('visualizer.comparison', project_id=d.project_id) }}" class="btn btn-sm btn-luxury-outline flex-fill">Compare</a>
+          <a href="{{ url_for('visualizer.color_studio', project_id=d.project_id) }}" class="btn btn-sm btn-luxury-primary flex-fill">Re-open</a>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <div class="col-12">
+    <div class="luxury-card p-4 text-center text-muted small">No saved designs yet. Save a variation inside the Colour Studio.</div>
+  </div>
+  {% endfor %}
+</div>
+
+<h4 class="fw-bold mb-3">Version History (Restore Any Snapshot)</h4>
+<div class="luxury-card p-3">
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead>
+        <tr class="small text-muted">
+          <th>Preview</th>
+          <th>Version</th>
+          <th>Project</th>
+          <th>Saved At</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for v in versions %}
+        <tr>
+          <td style="width:88px;">
+            <img src="{{ url_for('projects.serve_private_media', kind='render', project_id=v.project_id, filename=v.image_filename) }}"
+                 class="rounded-2 border" style="width:72px;height:48px;object-fit:cover;" alt="{{ v.version_name }}">
+          </td>
+          <td class="fw-semibold small">{{ v.version_name }}</td>
+          <td class="small text-muted">{{ v.project.project_name }}</td>
+          <td class="small text-muted">{{ v.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+          <td class="text-end">
+            <form method="post" action="{{ url_for('projects.restore_version', project_id=v.project_id, version_id=v.id) }}" class="d-inline">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-sm btn-luxury-primary">
+                <i class="bi bi-arrow-counterclockwise me-1"></i>Restore Version
+              </button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="5" class="text-center text-muted small py-4">No version snapshots recorded yet.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

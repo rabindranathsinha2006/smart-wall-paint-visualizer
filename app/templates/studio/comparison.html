@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}Before &amp; After Comparison — {{ project.project_name }}{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+      <span class="eyebrow-pill mb-2">Comparison Studio</span>
+      <h2 class="fw-bold mb-1">{{ project.project_name }} — Before &amp; After</h2>
+      <p class="small text-muted mb-0">Slide to compare original vs painted design, compare two colours side-by-side, or export a full-resolution PNG.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <a href="{{ url_for('visualizer.color_studio', project_id=project.id) }}" class="btn btn-luxury-outline">
+        <i class="bi bi-pencil me-1"></i> Edit Again
+      </a>
+      <form method="post" action="{{ url_for('projects.duplicate_project', project_id=project.id) }}" class="d-inline">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-luxury-outline"><i class="bi bi-files me-1"></i> Create New Variation</button>
+      </form>
+      <button type="button" class="btn btn-luxury-primary" id="exportFinalPngBtn">
+        <i class="bi bi-download me-1"></i> Download PNG
+      </button>
+    </div>
+  </div>
+
+  <!-- Interactive Before / After Slider -->
+  {% set orig_url = url_for('projects.serve_private_media', kind='original', project_id=project.id, filename=project.original_image) %}
+  {% set after_url = url_for('projects.serve_private_media', kind='render', project_id=project.id, filename=project.final_image) if project.final_image else orig_url %}
+
+  <div class="luxury-card p-3 mb-5">
+    <div class="ba-container mx-auto" id="baContainer" style="max-width: 960px;">
+      <img src="{{ orig_url }}" alt="Original Room">
+      <div class="ba-after-wrap" id="baAfterWrap">
+        <img src="{{ after_url }}" alt="Painted Room" id="baAfterImg">
+      </div>
+      <div class="ba-handle" id="baHandle">
+        <div class="ba-handle-knob"><i class="bi bi-arrows-expand-vertical" style="transform:rotate(90deg);"></i></div>
+      </div>
+      <span class="position-absolute top-0 start-0 m-3 badge bg-dark bg-opacity-75 rounded-pill px-3 py-2">
+        Painted: {{ project.active_color_name or 'Latest Render' }}
+      </span>
+      <span class="position-absolute top-0 end-0 m-3 badge bg-light text-dark rounded-pill px-3 py-2">Original Photo</span>
+    </div>
+  </div>
+
+  <!-- Side-by-Side Original vs Painted -->
+  <h4 class="fw-bold mb-3">Side-by-Side View</h4>
+  <div class="row g-4 mb-5">
+    <div class="col-md-6">
+      <div class="luxury-card overflow-hidden">
+        <img src="{{ orig_url }}" class="w-100" alt="Original">
+        <div class="p-3 small fw-semibold text-muted">Original Unpainted Room</div>
+      </div>
+    </div>
+    <div class="col-md-6">
+      <div class="luxury-card overflow-hidden">
+        <img src="{{ after_url }}" class="w-100" alt="Painted">
+        <div class="p-3 small fw-semibold">Painted Design — {{ project.active_color_name or 'Current Render' }}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Compare Two Different Colour Designs Live -->
+  <div class="luxury-card p-4">
+    <h4 class="fw-bold mb-1">Compare Two Colour Designs Live</h4>
+    <p class="small text-muted mb-3">Select any two paint colours to preview and export both variations side-by-side on your masked walls.</p>
+    <div class="row g-4">
+      <div class="col-md-6">
+        <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+          <select id="compareColorA" class="form-select form-select-sm rounded-pill">
+            {% for c in colors %}
+              <option value="{{ c.hex_code }}" {% if c.name == 'Sage Green' %}selected{% endif %}>Design A: {{ c.name }} ({{ c.hex_code }})</option>
+            {% endfor %}
+          </select>
+          <button type="button" class="btn btn-sm btn-luxury-outline text-nowrap" id="downloadCompareABtn">Download A</button>
+        </div>
+        <canvas id="compareCanvasA" class="w-100 rounded-3 border"></canvas>
+      </div>
+      <div class="col-md-6">
+        <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+          <select id="compareColorB" class="form-select form-select-sm rounded-pill">
+            {% for c in colors %}
+              <option value="{{ c.hex_code }}" {% if c.name == 'Terracotta' %}selected{% endif %}>Design B: {{ c.name }} ({{ c.hex_code }})</option>
+            {% endfor %}
+          </select>
+          <button type="button" class="btn btn-sm btn-luxury-outline text-nowrap" id="downloadCompareBBtn">Download B</button>
+        </div>
+        <canvas id="compareCanvasB" class="w-100 rounded-3 border"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  window.COMPARISON_CONFIG = {
+    projectSlug: "{{ project.project_name | replace(' ', '_') }}",
+    originalUrl: "{{ orig_url }}",
+    maskUrl: {{ ('"' + url_for('projects.serve_private_media', kind='mask', project_id=project.id, filename=project.mask_image) + '"') | safe if project.mask_image else 'null' }},
+  };
+</script>
+<script src="{{ url_for('static', filename='js/paint_engine.js') }}"></script>
+<script src="{{ url_for('static', filename='js/comparison.js') }}"></script>
+{% endblock %}

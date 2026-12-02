@@ -1,0 +1,130 @@
+{% extends "dashboard/_layout.html" %}
+{% block title %}Smart Colour Recommendations — Smart Wall Paint Visualizer{% endblock %}
+
+{% block dashboard_content %}
+<div class="mb-4">
+  <span class="eyebrow-pill mb-2">Rule-Based Design Intelligence</span>
+  <h2 class="fw-bold mb-1">Smart Colour Recommendation Engine</h2>
+  <p class="text-muted small mb-0">Tell us about your room, style, mood, and tonal preference to generate curated interior colour combinations.</p>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="luxury-card p-4">
+      <form method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Room Type</label>
+          <select name="room_type" class="form-select rounded-3">
+            {% for rt in ['Living Room', 'Bedroom', 'Kitchen', 'Bathroom', 'Dining Room'] %}
+              <option value="{{ rt }}" {% if result.inputs.room_type == rt %}selected{% endif %}>{{ rt }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Preferred Style</label>
+          <select name="style" class="form-select rounded-3">
+            {% for st in ['Modern', 'Minimalist', 'Luxury', 'Classic', 'Nature-Inspired'] %}
+              <option value="{{ st }}" {% if result.inputs.style == st %}selected{% endif %}>{{ st }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Desired Mood</label>
+          <select name="mood" class="form-select rounded-3">
+            {% for md in ['Calm', 'Energetic', 'Warm', 'Elegant', 'Fresh'] %}
+              <option value="{{ md }}" {% if result.inputs.mood == md %}selected{% endif %}>{{ md }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="mb-4">
+          <label class="form-label small fw-semibold">Colour Preference</label>
+          <select name="preference" class="form-select rounded-3">
+            {% for pr in ['Light', 'Neutral', 'Dark', 'Bold'] %}
+              <option value="{{ pr }}" {% if result.inputs.preference == pr %}selected{% endif %}>{{ pr }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="d-grid">
+          <button type="submit" class="btn btn-luxury-primary">Generate Palette</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="luxury-card p-4 mb-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+          <h5 class="fw-bold mb-1">Recommended Primary Shades</h5>
+          <p class="small text-muted mb-0">{{ result.rationale }}</p>
+        </div>
+        {% if user_projects %}
+        <div class="d-flex align-items-center gap-2">
+          <label class="small text-muted">Target Project:</label>
+          <select id="recTargetProject" class="form-select form-select-sm rounded-pill" style="width:190px;">
+            {% for up in user_projects %}
+              <option value="{{ up.id }}">{{ up.project_name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        {% endif %}
+      </div>
+
+      <div class="row g-3">
+        {% for c in result.recommended_colors %}
+        <div class="col-md-4">
+          <div class="border rounded-4 overflow-hidden h-100 d-flex flex-column">
+            <div style="height:105px;background:{{ c.hex_code }};"></div>
+            <div class="p-3 d-flex flex-column flex-grow-1">
+              <div class="d-flex justify-content-between">
+                <h6 class="fw-bold mb-1">{{ c.name }}</h6>
+                <code class="small">{{ c.hex_code }}</code>
+              </div>
+              <p class="small text-muted flex-grow-1 mb-3">{{ c.description }}</p>
+              {% if user_projects %}
+                <a href="{{ url_for('visualizer.color_studio', project_id=user_projects[0].id, color_hex=c.hex_code, color_name=c.name) }}"
+                   class="btn btn-sm btn-luxury-primary rec-apply-link"
+                   data-hex="{{ c.hex_code }}" data-name="{{ c.name }}">
+                  Apply Recommendation
+                </a>
+              {% else %}
+                <a href="{{ url_for('projects.upload') }}" class="btn btn-sm btn-luxury-outline">Upload Room to Apply</a>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="luxury-card p-4">
+      <h5 class="fw-bold mb-3">Complementary &amp; Trim Accent Shades</h5>
+      <div class="row g-3">
+        {% for c in result.complementary_shades %}
+        <div class="col-md-4">
+          <div class="d-flex align-items-center gap-3 p-2 border rounded-3">
+            <span class="rounded-3 border" style="width:42px;height:42px;background:{{ c.hex_code }};flex-shrink:0;"></span>
+            <div class="min-w-0">
+              <div class="small fw-bold text-truncate">{{ c.name }}</div>
+              <div class="text-muted" style="font-size:0.74rem;">{{ c.hex_code }} &bull; {{ c.category }}</div>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.getElementById("recTargetProject")?.addEventListener("change", (e) => {
+    const pid = e.target.value;
+    document.querySelectorAll(".rec-apply-link").forEach((link) => {
+      link.href = `/visualizer/${pid}/color-studio?color_hex=${encodeURIComponent(link.dataset.hex)}&color_name=${encodeURIComponent(link.dataset.name)}`;
+    });
+  });
+</script>
+{% endblock %}

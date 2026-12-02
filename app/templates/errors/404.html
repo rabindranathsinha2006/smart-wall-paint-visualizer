@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Page Not Found — Smart Wall Paint Visualizer{% endblock %}
+{% block content %}
+<div class="container py-5 text-center" style="max-width:560px;">
+  <div class="luxury-card p-5">
+    <i class="bi bi-compass display-4 text-warning mb-3 d-block"></i>
+    <h2 class="fw-bold">404 — Studio Page Not Found</h2>
+    <p class="text-muted">The requested room project or page could not be located.</p>
+    <a href="{{ url_for('main.index') }}" class="btn btn-luxury-primary mt-2">Return Home</a>
+  </div>
+</div>
+{% endblock %}

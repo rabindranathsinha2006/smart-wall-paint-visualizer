@@ -1,0 +1,282 @@
+{% extends "base.html" %}
+{% block title %}Smart Colour Studio — {{ project.project_name }}{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-3 px-lg-4 py-3">
+  <!-- Studio Navigation Bar -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div class="d-flex align-items-center flex-wrap gap-2">
+      <a href="{{ url_for('visualizer.wall_editor', project_id=project.id) }}" class="btn btn-sm btn-luxury-outline">
+        <i class="bi bi-bounding-box me-1"></i> Edit Wall Mask
+      </a>
+      <strong class="font-display fs-5 ms-1">{{ project.project_name }}</strong>
+      {% if not project.mask_image %}
+        <span class="badge bg-warning text-dark">Tip: Select walls first for targeted painting</span>
+      {% endif %}
+    </div>
+    <div class="d-flex align-items-center flex-wrap gap-2">
+      <a href="{{ url_for('visualizer.lighting_studio', project_id=project.id) }}" class="btn btn-sm btn-luxury-outline">
+        <i class="bi bi-brightness-high me-1"></i> Lighting Grid
+      </a>
+      <a href="{{ url_for('visualizer.wallpaper_studio', project_id=project.id) }}" class="btn btn-sm btn-luxury-outline">
+        <i class="bi bi-grid me-1"></i> Wallpaper Studio
+      </a>
+      <button type="button" class="btn btn-sm btn-luxury-outline" id="downloadPngBtn">
+        <i class="bi bi-download me-1"></i> Export PNG
+      </button>
+      <button type="button" class="btn btn-sm btn-luxury-primary" id="saveDesignBtn">
+        <i class="bi bi-bookmark-check me-1"></i> Save Design
+      </button>
+      <button type="button" class="btn btn-sm btn-luxury-accent" id="saveAndCompareBtn">
+        Compare Before &amp; After <i class="bi bi-arrow-right ms-1"></i>
+      </button>
+    </div>
+  </div>
+
+  <div class="studio-color-workspace">
+    <!-- CANVAS VIEWPORT -->
+    <div class="canvas-stage flex-column">
+      <div class="canvas-container-inner mb-3">
+        <canvas id="studioCanvas" style="max-width:100%;max-height:72vh;width:auto;height:auto;"></canvas>
+      </div>
+
+      <!-- Active Shade Info Strip -->
+      <div class="glass-panel px-4 py-2 d-flex flex-wrap align-items-center gap-3 w-100" style="max-width:860px;">
+        <span id="activeColorChip" class="rounded-3 border" style="width:36px;height:36px;background:{{ initial_state.colorHex }};display:inline-block;"></span>
+        <div class="me-auto">
+          <div class="fw-bold small" id="activeColorName">{{ initial_state.colorName }}</div>
+          <div class="text-muted" id="activeColorDesc" style="font-size:0.76rem;">Luminance-preserving wall paint preview</div>
+        </div>
+        <code class="badge bg-dark text-white px-3 py-2" id="activeHexBadge">{{ initial_state.colorHex }}</code>
+        <div class="d-flex align-items-center gap-2">
+          <input type="text" id="designNameInput" class="form-control form-control-sm rounded-pill" placeholder="Variation name (optional)" style="width:185px;">
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT CONTROL STUDIO PANEL -->
+    <div class="studio-panel">
+      {% set regions = selection_data.get('regions', []) %}
+      {% if regions|length > 1 %}
+      <div class="mb-3">
+        <label class="form-label small fw-semibold mb-1">Apply Colour To</label>
+        <select id="targetRegionSelect" class="form-select form-select-sm rounded-3">
+          <option value="all">All Selected Walls</option>
+          {% for r in regions %}
+            <option value="{{ r.id }}">{{ r.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      {% endif %}
+
+      <ul class="nav nav-pills nav-fill small mb-3 bg-light p-1 rounded-pill" role="tablist">
+        <li class="nav-item"><button class="nav-link active rounded-pill py-1" data-bs-toggle="pill" data-bs-target="#tabColors" type="button">Colours</button></li>
+        <li class="nav-item"><button class="nav-link rounded-pill py-1" data-bs-toggle="pill" data-bs-target="#tabHarmony" type="button">Harmony</button></li>
+        <li class="nav-item"><button class="nav-link rounded-pill py-1" data-bs-toggle="pill" data-bs-target="#tabRecommend" type="button">Smart</button></li>
+        <li class="nav-item"><button class="nav-link rounded-pill py-1" data-bs-toggle="pill" data-bs-target="#tabThemes" type="button">Themes</button></li>
+        <li class="nav-item"><button class="nav-link rounded-pill py-1" data-bs-toggle="pill" data-bs-target="#tabWallpaper" type="button">Texture</button></li>
+      </ul>
+
+      <div class="tab-content">
+        <!-- TAB 1: COLOURS & FINISH & LIGHTING -->
+        <div class="tab-pane fade show active" id="tabColors">
+          <div class="row g-2 mb-2">
+            <div class="col-6">
+              <select id="studioCategoryFilter" class="form-select form-select-sm rounded-3">
+                <option value="All">All Categories</option>
+                {% for cat in categories %}
+                  <option value="{{ cat }}">{{ cat }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-6">
+              <input type="text" id="studioColorSearch" class="form-control form-control-sm rounded-3" placeholder="Search shade...">
+            </div>
+          </div>
+
+          <div class="studio-swatch-grid mb-3" style="max-height:205px;overflow-y:auto;padding:3px;">
+            {% for c in colors %}
+            <div class="studio-swatch-item" data-category="{{ c.category }}" data-name="{{ c.name }}" data-hex="{{ c.hex_code }}">
+              <button type="button"
+                      class="studio-swatch-btn {% if c.hex_code|upper == initial_state.colorHex|upper %}active{% endif %}"
+                      style="background-color:{{ c.hex_code }};"
+                      data-name="{{ c.name }}"
+                      data-hex="{{ c.hex_code }}"
+                      data-desc="{{ c.description }}"
+                      title="{{ c.name }} ({{ c.hex_code }})"></button>
+            </div>
+            {% endfor %}
+          </div>
+
+          <!-- Sliders -->
+          <div class="mb-2">
+            <div class="d-flex justify-content-between small"><label>Paint Opacity</label><span id="paintOpacityVal">88%</span></div>
+            <input type="range" class="form-range" id="paintOpacityRange" min="20" max="100" value="88">
+          </div>
+          <div class="mb-2">
+            <div class="d-flex justify-content-between small"><label>Brightness Adjust</label><span id="paintBrightnessVal">0%</span></div>
+            <input type="range" class="form-range" id="paintBrightnessRange" min="-30" max="30" value="0">
+          </div>
+          <div class="mb-3">
+            <div class="d-flex justify-content-between small"><label>Colour Intensity</label><span id="paintIntensityVal">100%</span></div>
+            <input type="range" class="form-range" id="paintIntensityRange" min="40" max="150" value="100">
+          </div>
+
+          <!-- Paint Finish Simulator -->
+          <div class="mb-3">
+            <label class="form-label small fw-semibold mb-1">Paint Finish</label>
+            <div class="btn-group w-100 btn-group-sm" role="group">
+              {% for fin in ['Matte', 'Satin', 'Glossy'] %}
+              <button type="button" class="btn btn-outline-dark {% if initial_state.finish == fin %}active{% endif %}" data-finish="{{ fin }}">{{ fin }}</button>
+              {% endfor %}
+            </div>
+            <div class="text-muted mt-1" id="finishDescription" style="font-size:0.74rem;">
+              Matte: Non-reflective velvety finish that conceals minor surface imperfections.
+            </div>
+          </div>
+
+          <!-- Lighting Simulation -->
+          <div>
+            <label class="form-label small fw-semibold mb-1">Lighting Condition <span class="text-muted fw-normal">(Visual Approximation)</span></label>
+            <div class="d-grid gap-1" style="grid-template-columns:1fr 1fr;display:grid;">
+              {% for lt in ['Natural Daylight', 'Warm Evening Light', 'Cool White Light', 'Soft Ambient Light'] %}
+              <button type="button" class="btn btn-sm btn-outline-dark {% if initial_state.lighting == lt %}active{% endif %}" data-lighting="{{ lt }}" style="font-size:0.75rem;">{{ lt }}</button>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: COLOUR HARMONY ENGINE -->
+        <div class="tab-pane fade" id="tabHarmony">
+          <p class="small text-muted mb-2">Generated via colour theory from your active shade. Click any chip or apply a full palette across walls.</p>
+          <div id="harmonyContainer"></div>
+        </div>
+
+        <!-- TAB 3: SMART RECOMMENDATION ENGINE -->
+        <div class="tab-pane fade" id="tabRecommend">
+          <p class="small text-muted mb-2">Rule-based colour matching tailored to your space and mood.</p>
+          <form id="inlineRecommendForm" class="row g-2 mb-3">
+            <div class="col-6">
+              <select name="room_type" class="form-select form-select-sm rounded-3">
+                {% for rt in ['Living Room', 'Bedroom', 'Kitchen', 'Bathroom', 'Dining Room'] %}
+                  <option value="{{ rt }}" {% if project.room_type == rt %}selected{% endif %}>{{ rt }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-6">
+              <select name="style" class="form-select form-select-sm rounded-3">
+                <option value="Minimalist">Minimalist</option>
+                <option value="Modern">Modern</option>
+                <option value="Luxury">Luxury</option>
+                <option value="Classic">Classic</option>
+                <option value="Nature-Inspired">Nature-Inspired</option>
+              </select>
+            </div>
+            <div class="col-6">
+              <select name="mood" class="form-select form-select-sm rounded-3">
+                <option value="Calm">Calm</option>
+                <option value="Warm">Warm</option>
+                <option value="Elegant">Elegant</option>
+                <option value="Fresh">Fresh</option>
+                <option value="Energetic">Energetic</option>
+              </select>
+            </div>
+            <div class="col-6">
+              <select name="preference" class="form-select form-select-sm rounded-3">
+                <option value="Neutral">Neutral</option>
+                <option value="Light">Light</option>
+                <option value="Dark">Dark</option>
+                <option value="Bold">Bold</option>
+              </select>
+            </div>
+            <div class="col-12 d-grid">
+              <button type="submit" class="btn btn-sm btn-luxury-primary">Get Recommendations</button>
+            </div>
+          </form>
+          <div id="inlineRecommendResults"></div>
+        </div>
+
+        <!-- TAB 4: ROOM THEMES -->
+        <div class="tab-pane fade" id="tabThemes">
+          <div class="d-flex flex-column gap-2" style="max-height:460px;overflow-y:auto;">
+            {% for t in themes %}
+            <div class="border rounded-3 p-2 d-flex align-items-center justify-content-between gap-2">
+              <div>
+                <div class="small fw-bold">{{ t.name }}</div>
+                <div class="d-flex gap-1 mt-1">
+                  {% for col in t.get_suggested_colors() %}
+                    <span class="rounded-circle border" style="width:16px;height:16px;background:{{ col.hex }};display:inline-block;" title="{{ col.name }}"></span>
+                  {% endfor %}
+                </div>
+              </div>
+              <button type="button"
+                      class="btn btn-sm btn-luxury-outline py-1 px-2"
+                      data-theme-name="{{ t.name }}"
+                      data-apply-theme-colors='{{ t.suggested_colors_json }}'>Apply</button>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+
+        <!-- TAB 5: WALLPAPER & TEXTURE -->
+        <div class="tab-pane fade" id="tabWallpaper">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="small fw-semibold">Select Wallpaper Texture</span>
+            <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" id="removePatternBtn">Remove</button>
+          </div>
+          <div class="row g-2 mb-3" style="max-height:220px;overflow-y:auto;">
+            {% for pat in patterns %}
+            <div class="col-6">
+              <button type="button" class="btn p-1 border rounded-3 w-100 text-start"
+                      data-pattern-btn
+                      data-pattern-id="{{ pat.id }}"
+                      data-pattern-name="{{ pat.name }}"
+                      data-pattern-url="{{ url_for('static', filename='patterns/' + pat.image_filename) }}">
+                <img src="{{ url_for('static', filename='patterns/' + pat.image_filename) }}" class="w-100 rounded-2" style="height:56px;object-fit:cover;" alt="{{ pat.name }}">
+                <div class="text-truncate mt-1 fw-semibold" style="font-size:0.72rem;">{{ pat.name }}</div>
+              </button>
+            </div>
+            {% endfor %}
+          </div>
+          <div class="mb-2">
+            <div class="d-flex justify-content-between small"><label>Pattern Scale</label><span id="patternScaleVal">1.00x</span></div>
+            <input type="range" class="form-range" id="patternScaleRange" min="40" max="220" value="100">
+          </div>
+          <div class="mb-2">
+            <div class="d-flex justify-content-between small"><label>Pattern Opacity</label><span id="patternOpacityVal">78%</span></div>
+            <input type="range" class="form-range" id="patternOpacityRange" min="15" max="100" value="78">
+          </div>
+          <div>
+            <div class="d-flex justify-content-between small"><label>Pattern Rotation</label><span id="patternRotationVal">0°</span></div>
+            <input type="range" class="form-range" id="patternRotationRange" min="-45" max="45" value="0">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  window.COLOR_STUDIO_CONFIG = {
+    projectId: {{ project.id }},
+    projectSlug: "{{ project.project_name | replace(' ', '_') }}",
+    originalUrl: "{{ url_for('projects.serve_private_media', kind='original', project_id=project.id, filename=project.original_image) }}",
+    maskUrl: {{ ('"' + url_for('projects.serve_private_media', kind='mask', project_id=project.id, filename=project.mask_image) + '"') | safe if project.mask_image else 'null' }},
+    saveDesignUrl: "{{ url_for('visualizer.save_design', project_id=project.id) }}",
+    harmonyApiUrl: "{{ url_for('visualizer.api_harmony') }}",
+    recommendApiUrl: "{{ url_for('visualizer.api_recommendations') }}",
+    regions: {{ selection_data.get('regions', []) | tojson }},
+    initialState: {{ initial_state | tojson }},
+    patternUrlMap: {
+      {% for p in patterns %}
+      "{{ p.id }}": "{{ url_for('static', filename='patterns/' + p.image_filename) }}",
+      {% endfor %}
+    },
+  };
+</script>
+<script src="{{ url_for('static', filename='js/paint_engine.js') }}"></script>
+<script src="{{ url_for('static', filename='js/color_studio.js') }}"></script>
+{% endblock %}

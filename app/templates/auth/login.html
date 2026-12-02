@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Sign In — Smart Wall Paint Visualizer{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+      <div class="luxury-card p-4 p-md-5">
+        <div class="text-center mb-4">
+          <span class="eyebrow-pill mb-2">Welcome Back</span>
+          <h2 class="fw-bold">Sign In to Your Studio</h2>
+          <p class="small text-muted">Access your saved rooms, colour palettes, and design variations.</p>
+        </div>
+        <form method="post" novalidate>
+          {{ form.hidden_tag() }}
+          <div class="mb-3">
+            {{ form.email.label(class="form-label small fw-semibold") }}
+            {{ form.email(class="form-control rounded-3", placeholder="you@example.com") }}
+            {% for err in form.email.errors %}
+              <div class="text-danger small mt-1">{{ err }}</div>
+            {% endfor %}
+          </div>
+          <div class="mb-3">
+            {{ form.password.label(class="form-label small fw-semibold") }}
+            {{ form.password(class="form-control rounded-3", placeholder="Enter your password") }}
+            {% for err in form.password.errors %}
+              <div class="text-danger small mt-1">{{ err }}</div>
+            {% endfor %}
+          </div>
+          <div class="form-check mb-4">
+            {{ form.remember_me(class="form-check-input") }}
+            {{ form.remember_me.label(class="form-check-label small") }}
+          </div>
+          <div class="d-grid">
+            {{ form.submit(class="btn btn-luxury-primary btn-lg") }}
+          </div>
+        </form>
+        <div class="text-center mt-4 small text-muted">
+          New to Smart Wall Paint Visualizer?
+          <a href="{{ url_for('auth.register') }}" class="fw-semibold text-decoration-underline">Create an account</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

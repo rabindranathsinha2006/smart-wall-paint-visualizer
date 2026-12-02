@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}Paint Quantity Estimator — Smart Wall Paint Visualizer{% endblock %}
+
+{% block content %}
+<div class="container py-5" style="max-width: 980px;">
+  <div class="text-center mb-4">
+    <span class="eyebrow-pill mb-2">Planning Utility</span>
+    <h1 class="fw-bold">Paint Quantity Estimator</h1>
+    <p class="text-muted">Calculate total paintable wall area and estimated paint required in litres before visiting the store.</p>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-7">
+      <div class="luxury-card p-4">
+        <form method="post">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="row g-3">
+            <div class="col-sm-6">
+              <label class="form-label small fw-semibold">Wall Width (feet)</label>
+              <input type="number" step="0.1" min="1" name="width_ft" value="{{ inputs.width_ft }}" class="form-control rounded-3" required>
+            </div>
+            <div class="col-sm-6">
+              <label class="form-label small fw-semibold">Wall Height (feet)</label>
+              <input type="number" step="0.1" min="1" name="height_ft" value="{{ inputs.height_ft }}" class="form-control rounded-3" required>
+            </div>
+            <div class="col-sm-4">
+              <label class="form-label small fw-semibold">Number of Walls</label>
+              <input type="number" min="1" name="num_walls" value="{{ inputs.num_walls }}" class="form-control rounded-3" required>
+            </div>
+            <div class="col-sm-4">
+              <label class="form-label small fw-semibold">Number of Doors</label>
+              <input type="number" min="0" name="num_doors" value="{{ inputs.num_doors }}" class="form-control rounded-3" required>
+            </div>
+            <div class="col-sm-4">
+              <label class="form-label small fw-semibold">Number of Windows</label>
+              <input type="number" min="0" name="num_windows" value="{{ inputs.num_windows }}" class="form-control rounded-3" required>
+            </div>
+            <div class="col-sm-6">
+              <label class="form-label small fw-semibold">Number of Coats</label>
+              <input type="number" min="1" max="5" name="num_coats" value="{{ inputs.num_coats }}" class="form-control rounded-3" required>
+            </div>
+            <div class="col-sm-6">
+              <label class="form-label small fw-semibold">Coverage (sq ft / litre)</label>
+              <input type="number" step="1" min="20" name="coverage_sqft_per_litre" value="{{ inputs.coverage_sqft_per_litre }}" class="form-control rounded-3" required>
+            </div>
+          </div>
+
+          <div class="row g-3 mt-1">
+            <div class="col-sm-6">
+              <label class="form-label small text-muted">Door Area Each (sq ft)</label>
+              <input type="number" step="0.5" min="0" name="door_area_each" value="{{ inputs.door_area_each }}" class="form-control form-control-sm rounded-3">
+            </div>
+            <div class="col-sm-6">
+              <label class="form-label small text-muted">Window Area Each (sq ft)</label>
+              <input type="number" step="0.5" min="0" name="window_area_each" value="{{ inputs.window_area_each }}" class="form-control form-control-sm rounded-3">
+            </div>
+          </div>
+
+          <div class="d-grid mt-4">
+            <button type="submit" class="btn btn-luxury-primary btn-lg">Calculate Paint Required</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="col-lg-5">
+      <div class="luxury-card p-4 h-100 d-flex flex-column">
+        <h5 class="fw-bold mb-3">Estimation Breakdown</h5>
+        {% if error %}
+          <div class="alert alert-danger small">{{ error }}</div>
+        {% elif result %}
+          {% if result.warning %}
+            <div class="alert alert-warning small">{{ result.warning }}</div>
+          {% endif %}
+          <div class="p-3 rounded-4 mb-3 text-center" style="background:var(--beige-light);">
+            <div class="small text-muted text-uppercase fw-semibold">Estimated Paint Required</div>
+            <div class="display-5 fw-bold font-display my-1">{{ result.required_litres }} L</div>
+            <div class="small text-muted">Suggested purchase: <strong>{{ result.recommended_purchase_litres }} Litre(s)</strong></div>
+          </div>
+
+          <ul class="list-group list-group-flush small mb-3">
+            <li class="list-group-item d-flex justify-content-between px-0">
+              <span>Total Wall Area</span><strong>{{ result.total_wall_area }} sq ft</strong>
+            </li>
+            <li class="list-group-item d-flex justify-content-between px-0">
+              <span>Door Deduction</span><span class="text-danger">- {{ result.door_area }} sq ft</span>
+            </li>
+            <li class="list-group-item d-flex justify-content-between px-0">
+              <span>Window Deduction</span><span class="text-danger">- {{ result.window_area }} sq ft</span>
+            </li>
+            <li class="list-group-item d-flex justify-content-between px-0">
+              <span>Net Paintable Area</span><strong>{{ result.net_wall_area }} sq ft</strong>
+            </li>
+          </ul>
+
+          <div class="small text-muted mt-auto p-3 rounded-3 bg-light border">
+            <i class="bi bi-info-circle me-1"></i> {{ result.disclaimer }}
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
